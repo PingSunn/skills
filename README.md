@@ -22,7 +22,7 @@ claude plugin install ps-factory@pingsunn-skills --scope local
 | `project` | `<repo>/.claude/settings.json`, committed | Everyone who works in the repo, in every checkout and worktree | The team should share it. Also add the marketplace with `--scope project`, so teammates can install it. |
 | `local` | `<repo>/.claude/settings.local.json`, gitignored | You, in this one checkout | You want to try it in one repo without telling the team. |
 
-For **ps-factory**, use `user` or `project`. Leads and Devs run in new worktrees, and a new worktree does not get the gitignored `settings.local.json`, so with `local` the workers would not see the plugin or its hook.
+For **ps-factory**, use `user` or `project`. Managers and Lead Devs run in new worktrees, and a new worktree does not get the gitignored `settings.local.json`, so with `local` the workers would not see the plugin or its hook.
 
 Uninstall, disable or update with `claude plugin uninstall|disable|update <plugin> --scope <scope>`, using the scope you installed it in.
 
@@ -30,7 +30,7 @@ Uninstall, disable or update with `claude plugin uninstall|disable|update <plugi
 
 ### ps-factory plugin
 
-Runs coding work as an agent team on Orca or Herdr: one Orchestrator per project, a Lead per Story, a Dev per Slice and a QA sub-agent per review round, with Story Branches and small Slice pull requests.
+Runs coding work as an agent team on Orca: one Orchestrator per project, a Manager per Story, a Lead Dev per Slice (with Dev sub-agents when it needs them) and a QA sub-agent per review round, with Story Branches and small Slice pull requests.
 
 | Command | What it does |
 | ---- | --- |
@@ -57,35 +57,35 @@ Install the plugin, open a Claude Code chat in your project's main checkout, run
 
 ### Agent Tree
 
-An example run with a made-up Story: add a checkout flow to a bookshop app. The owner talks only to the Orchestrator. The Lead owns the Story and its Story Branch, runs a Dev per Slice and spawns a fresh QA sub-agent for every review round. Only the whole-Story QA is a separate agent.
+An example run with a made-up Story: add a checkout flow to a bookshop app. The owner talks only to the Orchestrator. The Manager owns the Story and its Story Branch, runs a Lead Dev per Slice and spawns a fresh QA sub-agent for every review round, including the whole-Story check.
 
 ```text
 Owner
 └── Orchestrator                      one per project, only role that talks to the owner
-    └── Lead: bookshop-checkout       owns the Story, Story Branch feat/bookshop-checkout
-        ├── Dev S1  cart totals                           own workspace, Slice PR
+    └── Manager: bookshop-checkout    owns the Story, Story Branch feat/bookshop-checkout, draft Story PR
+        ├── Lead Dev S1  cart totals                  own workspace feat/bookshop-checkout--cart-totals, Slice PR
         │   └── QA sub-agent          round 1: pass
-        ├── Dev S2  coupon codes
-        │   └── QA sub-agent          round 1: pass
-        ├── Dev S3  payment retries
+        ├── Lead Dev S2  coupon codes
+        │   ├── Dev sub-agent         searches the pricing code
+        │   └── QA sub-agent          round 1: pass (2 nits, fixed in the same PR)
+        ├── Lead Dev S3  payment retries
         │   ├── QA sub-agent          round 1: fail
         │   └── QA sub-agent          round 2: pass (fresh agent, previous findings in its brief)
-        ├── Dev S4  order confirmation email
+        ├── Lead Dev S4  fix for the Story QA findings (coupon rounding)
         │   └── QA sub-agent          round 1: pass
-        ├── Dev S5  fix for the Story QA finding (coupon rounding)
-        │   └── QA sub-agent          round 1: pass
-        └── Story QA                  separate agent on the Story PR, rerun after S5
+        ├── Story QA sub-agent        round 1: fail → S4
+        └── Story QA sub-agent        round 2: pass
 ```
 
 How the work flowed:
 
-1. The Orchestrator routes the Story to a Lead. The Lead cuts the Story Branch and splits the work into Slices.
-2. Each Slice: the Dev builds it and sends the Lead a `review-request`. The Lead spawns a fresh QA sub-agent, gets a `verdict` back as its result, and forwards a `fail` to the Dev. That is the Fix Loop. When QA passes, the Lead sends the Orchestrator an `awaiting-merge` message with the Slice PR, the verdict and the CI state.
-3. The Orchestrator merges a Slice PR into the Story Branch with a merge commit once CI and e2e are green, then replies to the Lead. It never merges into the Target Branch without the owner.
-4. When every Slice is in, the Lead opens one Story PR from the Story Branch into the Target Branch and starts the Story QA. A finding there becomes one more Slice (S5 here), and the Story QA runs again.
-5. The Lead sends `story-ready`, and the Orchestrator tells the owner. The owner reviews the one Story PR and merges it.
+1. The Orchestrator routes the Story to a new Manager and tells the owner how many Stories are open. The Manager cuts the Story Branch, opens the Story PR as a draft and splits the work into Slices.
+2. Each Slice: the Lead Dev renames its branch to `feat/<story>--<slice>`, builds the Slice (with Dev sub-agents if it helps) and sends the Manager a `review-request`. The Manager spawns a fresh QA sub-agent, gets a `verdict` back, and forwards a `fail` to the Lead Dev. That is the Fix Loop; only `blocker` and `should-fix` findings fail it. When QA passes, the Manager marks the Slice PR ready and sends the Orchestrator an `awaiting-merge` message with the verdict and the CI state.
+3. The owner merges each Slice PR into the Story Branch (unless the Project Policy lets the Manager do it). When another Story lands on the Target Branch, the Orchestrator tells every open Manager to merge it into its Story Branch.
+4. When every Slice is in, the Manager spawns the Story QA with every Slice's history in its brief. Its findings become one fix Slice (S4 here), and the Story QA runs again.
+5. The Manager marks the Story PR ready and sends `story-ready`, and the Orchestrator tells the owner. The owner reviews the one Story PR and merges it.
 
-When something outside a Slice breaks (say a CI job fails on every later Slice PR because of a stale cache on the runner), the Lead fixes it in its own small PR into the Story Branch, the Orchestrator merges it first, and the Slice branches pick it up before they ask for a merge.
+If a Slice fails QA three rounds in a row, the Manager decides and the Orchestrator tells the owner what was decided (`loop-capped`). If the Story QA fails three rounds, the owner decides.
 
 ## Updating
 

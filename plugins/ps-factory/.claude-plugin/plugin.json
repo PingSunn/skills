@@ -1,10 +1,10 @@
 {
   "name": "ps-factory",
-  "description": "Run coding work as an agent team on Orca or Herdr: Orchestrator, Lead per Story, Dev per Slice, QA per review round.",
-  "version": "0.1.0",
+  "description": "Run coding work as an agent team on Orca: Orchestrator, Manager per Story, Lead Dev per Slice, QA per review round.",
+  "version": "0.2.0",
   "author": {
     "name": "PingSunn"
   },
   "repository": "https://github.com/PingSunn/skills",
-  "keywords": ["agents", "orchestration", "orca", "herdr", "workflow"]
+  "keywords": ["agents", "orchestration", "orca", "workflow"]
 }
