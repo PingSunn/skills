@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(compact|clear|resume)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/rehydrate.sh\"",
+            "timeout": 10,
+            "statusMessage": "Restoring ps-factory state"
+          }
+        ]
+      }
+    ]
+  }
+}

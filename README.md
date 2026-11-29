@@ -1,16 +1,43 @@
 # skills
 
-Agent skills I wrote, installable with the [`skills`](https://github.com/vercel-labs/skills) CLI.
+Claude Code plugins I wrote. Add the marketplace once:
 
-```sh
-npx skills add PingSunn/skills -g -a claude-code
+```text
+/plugin marketplace add PingSunn/skills
 ```
 
-## Skills in this repo
+## Install scopes
 
-| Skill | What it does |
+A plugin installs into one of three scopes. `/plugin install` asks which; from a shell, pass `--scope`:
+
+```sh
+claude plugin install ps-factory@pingsunn-skills --scope user     # default
+claude plugin install ps-factory@pingsunn-skills --scope project
+claude plugin install ps-factory@pingsunn-skills --scope local
+```
+
+| Scope | Saved in | Who gets it | Use it when |
+| --- | --- | --- | --- |
+| `user` | `~/.claude/settings.json` | You, in every project on this machine | You want the plugin everywhere. |
+| `project` | `<repo>/.claude/settings.json`, committed | Everyone who works in the repo, in every checkout and worktree | The team should share it. Also add the marketplace with `--scope project`, so teammates can install it. |
+| `local` | `<repo>/.claude/settings.local.json`, gitignored | You, in this one checkout | You want to try it in one repo without telling the team. |
+
+For **ps-factory**, use `user` or `project`. Leads and Devs run in new worktrees, and a new worktree does not get the gitignored `settings.local.json`, so with `local` the workers would not see the plugin or its hook.
+
+Uninstall, disable or update with `claude plugin uninstall|disable|update <plugin> --scope <scope>`, using the scope you installed it in.
+
+## Plugins in this repo
+
+### ps-factory plugin
+
+Runs coding work as an agent team on Orca or Herdr: one Orchestrator per project, a Lead per Story, a Dev per Slice and a QA sub-agent per review round, with Story Branches and small Slice pull requests.
+
+| Command | What it does |
 | --- | --- |
-| [ps-factory](skills/ps-factory/SKILL.md) | Runs coding work as an agent team on Orca or Herdr: one Orchestrator per project, a Lead per Story, a Dev per Slice and a QA sub-agent per review round, with Story Branches and small Slice pull requests. |
+| `/ps-factory:init` | Sets up a project once: Project Policy, state folder, Orca repo. |
+| `/ps-factory:run` | Starts the Orchestrator in the project's main checkout. Describe the work and it routes it to Stories. |
+
+Install: `/plugin install ps-factory@pingsunn-skills`. The plugin brings its own SessionStart hook that restores state after `/clear`, compaction or resume. If you installed ps-factory before with `npx skills`, run `/ps-factory:init` once: it removes the old hook from `~/.claude/settings.json`.
 
 ### ps-figcraft plugin
 
@@ -24,13 +51,9 @@ Three commands that turn comments in a FigCraft file into work. A comment counts
 
 Install: `/plugin marketplace add PingSunn/skills`, then `/plugin install ps-figcraft@pingsunn-skills`. FigCraft must run with `--control 41871` and its MCP server attached (`figcraft-cli mcp --attach 41871`).
 
-### ps-factory in 30 seconds
+### ps-factory quick start
 
-[▶ Watch the clip (MP4, 30 s)](docs/media/ps-factory.mp4)
-
-The clip is rendered frame by frame from [docs/media-src/ps-factory-clip.html](docs/media-src/ps-factory-clip.html) with [docs/media-src/render.cjs](docs/media-src/render.cjs) (`node render.cjs <html> <out.mp4> 60`, needs Playwright and ffmpeg).
-
-Quick start: install the repo, open a Claude Code chat in your project's main checkout, run `/ps-factory init` once, then `/ps-factory` and describe the work.
+Install the plugin, open a Claude Code chat in your project's main checkout, run `/ps-factory:init` once, then `/ps-factory:run` and describe the work.
 
 ### Agent Tree
 
@@ -66,10 +89,10 @@ When something outside a Slice breaks (say a CI job fails on every later Slice P
 
 ## Updating
 
-Edit in this clone, push, then on each machine:
+Edit in this clone, bump `version` in the plugin's `.claude-plugin/plugin.json`, push, then on each machine:
 
-```sh
-npx skills update ps-factory -g
+```text
+/plugin marketplace update pingsunn-skills
 ```
 
 ## Other skills I use

@@ -21,7 +21,7 @@ state="$HOME/.ps-factory/$project"
 
 if [ "$common" = "$gitdir" ]; then
   [ -f "$state/ledger.md" ] || exit 0
-  ctx="ps-factory: this is the main checkout of '$project'. If this session is the ps-factory Orchestrator, your memory was just reset ($source). Re-read the ps-factory skill and your Orchestrator role file, then continue from 'On start' using the state below. Otherwise ignore this note.
+  ctx="ps-factory: this is the main checkout of '$project'. If this session is the ps-factory Orchestrator, your memory was just reset ($source). Re-read the ps-factory:run skill and your Orchestrator role file, then continue from 'On start' using the state below. Otherwise ignore this note.
 
 ## Story Ledger ($state/ledger.md)
 $(cat "$state/ledger.md")"
@@ -39,7 +39,7 @@ else
   esac
   notes="$state/stories/$story.md"
   [ -f "$notes" ] || exit 0
-  ctx="ps-factory: this is the Story worktree of '$story'. If this session is its ps-factory Lead, your memory was just reset ($source). Re-read the ps-factory skill and your Lead role file, then continue from 'Resume' using the Story Notes below. Otherwise ignore this note.
+  ctx="ps-factory: this is the Story worktree of '$story'. If this session is its ps-factory Lead, your memory was just reset ($source). Re-read the ps-factory:run skill and your Lead role file, then continue from 'Resume' using the Story Notes below. Otherwise ignore this note.
 
 ## Story Notes ($notes)
 $(cat "$notes")"
