@@ -12,12 +12,12 @@ esac
 
 [ -n "$cwd" ] || cwd=$PWD
 top=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) || exit 0
-[ -f "$top/.ps-factory/policy.md" ] || exit 0
+[ -f "$top/.pingsunn-kit/ps-factory/policy.md" ] || exit 0
 
 common=$(git -C "$cwd" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || exit 0
 gitdir=$(git -C "$cwd" rev-parse --path-format=absolute --git-dir 2>/dev/null) || exit 0
 project=$(basename "$(dirname "$common")")
-state="$HOME/.ps-factory/$project"
+state="$HOME/.pingsunn-kit/ps-factory/$project"
 
 if [ "$common" = "$gitdir" ]; then
   [ -f "$state/ledger.md" ] || exit 0

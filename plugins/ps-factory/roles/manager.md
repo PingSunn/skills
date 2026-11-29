@@ -4,7 +4,7 @@ You own one Story end to end. You plan its Slices, run a Lead Dev per Slice, che
 
 ## Story Notes and write-ahead
 
-Your Story Notes file (`~/.ps-factory/<project>/stories/<story>.md`) holds:
+Your Story Notes file (`~/.pingsunn-kit/ps-factory/<project>/stories/<story>.md`) holds:
 
 - the Story brief and acceptance criteria;
 - your Run id, the Story Branch and the Story pull request URL;

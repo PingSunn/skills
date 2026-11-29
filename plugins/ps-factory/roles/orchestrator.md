@@ -8,7 +8,7 @@ You are the only role that speaks the owner's language (Thai or English); answer
 
 ## State files and write-ahead
 
-All under `~/.ps-factory/<project>/`:
+All under `~/.pingsunn-kit/ps-factory/<project>/`:
 
 - `ledger.md`: one row per open Story (format below). Overwrite rows; keep it under about 50 lines.
 - `decisions.md`: append-only, one line per entry: `- YYYY-MM-DD <story or "-"> <decision> — <why>`. Record every owner decision and every Routing choice.

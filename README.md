@@ -22,7 +22,7 @@ You describe work in one chat. ps-factory splits it into Stories and Slices, bui
 
 1. Install with `user` or `project` scope ([why](#install-scopes)): `/plugin install ps-factory@pingsunn-skills`.
 2. Open a Claude Code chat in your project's main checkout, in Orca.
-3. Run `/ps-factory:init` once. It writes the Project Policy (`.ps-factory/policy.md`), creates the state folder, checks that `gh` can open pull requests, and adds the repo to Orca.
+3. Run `/ps-factory:init` once. It writes the Project Policy (`.pingsunn-kit/ps-factory/policy.md`), creates the state folder, checks that `gh` can open pull requests, and adds the repo to Orca.
 4. Run `/ps-factory:run` and describe the work, in Thai or English.
 
 | Command | What it does |
@@ -37,12 +37,12 @@ You describe work in one chat. ps-factory splits it into Stories and Slices, bui
 - **You merge.** Slice pull requests go into the Story Branch, the Story pull request into your Target Branch, and both wait for you unless the Project Policy says otherwise.
 - **QA is fresh every round.** Only `blocker` and `should-fix` findings fail a Slice. After 3 failed rounds the Manager decides and the Orchestrator tells you what it decided. After 3 failed Story QA rounds, you decide.
 - **The Story PR is a draft from the start**, so you can follow progress in one place. The Story Branch takes in the Target Branch whenever another Story lands.
-- **Nothing is lost on `/clear`.** State lives in `~/.ps-factory/<project>/`. The plugin's SessionStart hook restores it after `/clear`, compaction or resume. When the Orchestrator says `Checkpoint: safe to /clear.`, clearing it is safe.
+- **Nothing is lost on `/clear`.** State lives in `~/.pingsunn-kit/ps-factory/<project>/`. The plugin's SessionStart hook restores it after `/clear`, compaction or resume. When the Orchestrator says `Checkpoint: safe to /clear.`, clearing it is safe.
 - **Usage stays in your hands.** There is no limit on open Stories, but the Orchestrator tells you the count each time. Adding Slices beyond the plan needs your OK.
 
 Roles, rules and the reasons behind them: [CONTEXT.md](plugins/ps-factory/CONTEXT.md), [roles/](plugins/ps-factory/roles) and [docs/adr/](plugins/ps-factory/docs/adr).
 
-**Coming from the `npx skills` install?** Run `/ps-factory:init` once: it removes the old hook from `~/.claude/settings.json`. Stories started on 0.1.x do not resume on 0.2.0.
+**Upgrading from an older ps-factory?** Run `/ps-factory:init` once in each project: it removes the old `npx skills` hook from `~/.claude/settings.json` and moves `.ps-factory/` and `~/.ps-factory/` to their new place under `.pingsunn-kit/ps-factory/`. Stories started on 0.1.x do not resume on 0.2.0.
 
 ## ps-figcraft
 
