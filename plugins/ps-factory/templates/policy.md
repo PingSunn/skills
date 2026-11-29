@@ -6,26 +6,27 @@
 
 ## Merging
 
-- Slice pull requests into the Story Branch are merged by: `owner` <!-- owner | lead -->
+- Slice pull requests into the Story Branch are merged by: `owner` <!-- owner | manager -->
 - Story pull requests into the Target Branch are merged by: `owner` <!-- owner | orchestrator -->
 - A role other than the owner merges only when the pull request's checks pass and the QA passed it.
 
 ## Limits
 
-- Open Stories at a time: 3
+- Open Stories at a time: <!-- leave empty for no limit -->
 
 ## Models
 
 Delete a line to keep the skill's default.
 
-- Lead: `claude-opus-5-5`
+- Manager: `claude-opus-5-5`
+- Lead Dev: `claude-sonnet-5-5`
 - Dev: `claude-sonnet-5-5`
 - Slice QA: `claude-sonnet-5-5`
 - Story QA: `claude-opus-5-5`
 
 ## Checks
 
-Commands every Dev runs before a review request, and every QA runs when checking:
+Commands every Lead Dev runs before a review request, and every QA runs when checking:
 
 - `<lint command>`
 - `<test command>`

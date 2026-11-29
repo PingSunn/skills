@@ -2,24 +2,25 @@
 
 Every Report starts with one subject line, `<type>: <story>[/<slice>]`, then the fields below. Write it so the receiver can act without asking back: links, commands run with their results, and evidence instead of claims.
 
-## Dev ↔ Lead and QA → Lead
+## Lead Dev ↔ Manager and QA → Manager
 
-- **`review-request`** (Dev → Lead): Slice pull request URL, workspace path, checks run with results, each acceptance criterion with how it is met. In later rounds: each previous finding number with what changed, or why the Dev disputes it.
-- **`verdict`** (QA → Lead, as the sub-agent's result; the Lead forwards a `fail` to the Dev): `pass` or `fail`, round number, numbered findings (severity `blocker` / `should-fix` / `nit`, the criterion broken, evidence: command output, file:line, reproduction). The whole-Story QA sends its `verdict` to the Lead the same way.
-- **`slice-done`** (Dev → Lead): Slice pull request URL, final round count, checks with results.
-- A Dev's question: what is unclear, the options, the Dev's recommendation.
+- **`review-request`** (Lead Dev → Manager): Slice pull request URL, workspace path, checks run with results, each acceptance criterion with how it is met. In later rounds: each previous finding number with what changed, or why the Lead Dev disputes it.
+- **`verdict`** (QA → Manager, as the sub-agent's result; the Manager forwards a `fail` to the Lead Dev): `pass` or `fail`, round number, numbered findings (severity `blocker` / `should-fix` / `nit`, the criterion broken, evidence: command output, file:line, reproduction). Only `blocker` and `should-fix` make it a `fail`; a `pass` may list `nit`s. The whole-Story QA returns its `verdict` the same way.
+- **`slice-done`** (Lead Dev → Manager): Slice pull request URL, final round count, checks with results.
+- A Lead Dev's question: what is unclear, the options, the Lead Dev's recommendation.
 
-## Lead → Orchestrator
+## Manager → Orchestrator
 
-The Lead reports only at these points, nothing else:
+The Manager reports only at these points, nothing else:
 
-- **`needs-decision`**: the question in plain words, the options, the Lead's recommendation, what is paused meanwhile.
+- **`needs-decision`**: the question in plain words, the options, the Manager's recommendation, what is paused meanwhile.
 - **`awaiting-merge`**: the pull request URL (Slice or Story), the QA verdict, check status.
+- **`loop-capped`**: the Slice, the rounds run, the open findings, the Manager's decision and why. For the owner's information; no answer needed.
 - **`story-ready`**: Story pull request URL, Slices with their pull requests, the whole-Story QA verdict, anything the owner should check by hand.
 - **`blocked`**: what blocks, what was tried, what would unblock it.
-- **`refresh-ready`**: the Story Notes are current and the Lead has stopped; Slices still running, by name.
+- **`refresh-ready`**: the Story Notes are current and the Manager has stopped; Slices still running, by name.
 
-## Orchestrator → Lead
+## Orchestrator → Manager
 
-- **`dispatch`**: new or follow-up work routed to the Story, with its acceptance criteria.
-- An answer to a Lead's question, sent as a reply to it.
+- **`dispatch`**: new or follow-up work routed to the Story, with its acceptance criteria; or a note that the Target Branch moved.
+- An answer to a Manager's question, sent as a reply to it.

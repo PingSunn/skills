@@ -1,10 +1,60 @@
 # skills
 
-Claude Code plugins I wrote. Add the marketplace once:
+Claude Code plugins I wrote. Add the marketplace once, then install the ones you want:
 
 ```text
 /plugin marketplace add PingSunn/skills
+/plugin install ps-factory@pingsunn-skills
 ```
+
+| Plugin | What it does |
+| --- | --- |
+| [ps-factory](#ps-factory) | Runs coding work as an agent team on Orca, from one chat. |
+| [ps-figcraft](#ps-figcraft) | Turns `!fix` comments in a FigCraft file into design fixes, code and a pull request. |
+
+## ps-factory
+
+You describe work in one chat. ps-factory splits it into Stories and Slices, builds each Slice in its own workspace and pull request, checks each one with a fresh QA agent, and hands you one Story pull request to review at the end.
+
+![ps-factory agent team: Owner, Orchestrator, a Manager per Story, a Lead Dev per Slice, Dev and QA sub-agents](docs/ps-factory/agent-team.png)
+
+### Quick start
+
+1. Install with `user` or `project` scope ([why](#install-scopes)): `/plugin install ps-factory@pingsunn-skills`.
+2. Open a Claude Code chat in your project's main checkout, in Orca.
+3. Run `/ps-factory:init` once. It writes the Project Policy (`.pingsunn-kit/ps-factory/policy.md`), creates the state folder, checks that `gh` can open pull requests, and adds the repo to Orca.
+4. Run `/ps-factory:run` and describe the work, in Thai or English.
+
+| Command | What it does |
+| --- | --- |
+| `/ps-factory:init` | Sets up a project. Safe to run again: it shows the current policy and changes only what you pick. |
+| `/ps-factory:run` | Starts the Orchestrator. Every instruction goes through it. |
+
+### How one Story runs
+
+![How one Story runs: route, plan, build and check each Slice, merge Slice PRs, Story QA, merge the Story PR](docs/ps-factory/story-flow.png)
+
+- **You merge.** Slice pull requests go into the Story Branch, the Story pull request into your Target Branch, and both wait for you unless the Project Policy says otherwise.
+- **QA is fresh every round.** Only `blocker` and `should-fix` findings fail a Slice. After 3 failed rounds the Manager decides and the Orchestrator tells you what it decided. After 3 failed Story QA rounds, you decide.
+- **The Story PR is a draft from the start**, so you can follow progress in one place. The Story Branch takes in the Target Branch whenever another Story lands.
+- **Nothing is lost on `/clear`.** State lives in `~/.pingsunn-kit/ps-factory/<project>/`. The plugin's SessionStart hook restores it after `/clear`, compaction or resume. When the Orchestrator says `Checkpoint: safe to /clear.`, clearing it is safe.
+- **Usage stays in your hands.** There is no limit on open Stories, but the Orchestrator tells you the count each time. Adding Slices beyond the plan needs your OK.
+
+Roles, rules and the reasons behind them: [CONTEXT.md](plugins/ps-factory/CONTEXT.md), [roles/](plugins/ps-factory/roles) and [docs/adr/](plugins/ps-factory/docs/adr).
+
+**Upgrading from an older ps-factory?** Run `/ps-factory:init` once in each project: it removes the old `npx skills` hook from `~/.claude/settings.json` and moves `.ps-factory/` and `~/.ps-factory/` to their new place under `.pingsunn-kit/ps-factory/`. Stories started on 0.1.x do not resume on 0.2.0.
+
+## ps-figcraft
+
+Three commands that turn comments in a FigCraft file into work. A comment counts when it starts with `!fix`.
+
+| Command | What it does |
+| --- | --- |
+| `/ps-figcraft:fix` | Fixes the design in FigCraft from open `!fix` threads and replies with what changed. Asks before touching a variable or component used elsewhere. Leaves resolving to you. |
+| `/ps-figcraft:code` | Makes the code match the fixed threads on a new branch and stops at the commit. |
+| `/ps-figcraft:to-pr` | Opens a pull request with before and after screenshots of the real pages. |
+
+Install: `/plugin install ps-figcraft@pingsunn-skills`. FigCraft must run with `--control 41871` and its MCP server attached (`figcraft-cli mcp --attach 41871`).
 
 ## Install scopes
 
@@ -22,70 +72,9 @@ claude plugin install ps-factory@pingsunn-skills --scope local
 | `project` | `<repo>/.claude/settings.json`, committed | Everyone who works in the repo, in every checkout and worktree | The team should share it. Also add the marketplace with `--scope project`, so teammates can install it. |
 | `local` | `<repo>/.claude/settings.local.json`, gitignored | You, in this one checkout | You want to try it in one repo without telling the team. |
 
-For **ps-factory**, use `user` or `project`. Leads and Devs run in new worktrees, and a new worktree does not get the gitignored `settings.local.json`, so with `local` the workers would not see the plugin or its hook.
+For **ps-factory**, use `user` or `project`. Managers and Lead Devs run in new worktrees, and a new worktree does not get the gitignored `settings.local.json`, so with `local` the workers would not see the plugin or its hook.
 
 Uninstall, disable or update with `claude plugin uninstall|disable|update <plugin> --scope <scope>`, using the scope you installed it in.
-
-## Plugins in this repo
-
-### ps-factory plugin
-
-Runs coding work as an agent team on Orca or Herdr: one Orchestrator per project, a Lead per Story, a Dev per Slice and a QA sub-agent per review round, with Story Branches and small Slice pull requests.
-
-| Command | What it does |
-| ---- | --- |
-| `/ps-factory:init` | Sets up a project once: Project Policy, state folder, Orca repo. |
-| `/ps-factory:run` | Starts the Orchestrator in the project's main checkout. Describe the work and it routes it to Stories. |
-
-Install: `/plugin install ps-factory@pingsunn-skills`. The plugin brings its own SessionStart hook that restores state after `/clear`, compaction or resume. If you installed ps-factory before with `npx skills`, run `/ps-factory:init` once: it removes the old hook from `~/.claude/settings.json`.
-
-### ps-figcraft plugin
-
-Three commands that turn comments in a FigCraft file into work. A comment counts when it starts with `!fix`.
-
-| Command | What it does |
-| ---- | --- |
-| `/ps-figcraft:fix` | Fixes the design in FigCraft from open `!fix` threads and replies with what changed. Asks before touching a variable or component used elsewhere. Leaves resolving to you. |
-| `/ps-figcraft:code` | Makes the code match the fixed threads on a new branch and stops at the commit. |
-| `/ps-figcraft:to-pr` | Opens a pull request with before and after screenshots of the real pages. |
-
-Install: `/plugin marketplace add PingSunn/skills`, then `/plugin install ps-figcraft@pingsunn-skills`. FigCraft must run with `--control 41871` and its MCP server attached (`figcraft-cli mcp --attach 41871`).
-
-### ps-factory quick start
-
-Install the plugin, open a Claude Code chat in your project's main checkout, run `/ps-factory:init` once, then `/ps-factory:run` and describe the work.
-
-### Agent Tree
-
-An example run with a made-up Story: add a checkout flow to a bookshop app. The owner talks only to the Orchestrator. The Lead owns the Story and its Story Branch, runs a Dev per Slice and spawns a fresh QA sub-agent for every review round. Only the whole-Story QA is a separate agent.
-
-```text
-Owner
-└── Orchestrator                      one per project, only role that talks to the owner
-    └── Lead: bookshop-checkout       owns the Story, Story Branch feat/bookshop-checkout
-        ├── Dev S1  cart totals                           own workspace, Slice PR
-        │   └── QA sub-agent          round 1: pass
-        ├── Dev S2  coupon codes
-        │   └── QA sub-agent          round 1: pass
-        ├── Dev S3  payment retries
-        │   ├── QA sub-agent          round 1: fail
-        │   └── QA sub-agent          round 2: pass (fresh agent, previous findings in its brief)
-        ├── Dev S4  order confirmation email
-        │   └── QA sub-agent          round 1: pass
-        ├── Dev S5  fix for the Story QA finding (coupon rounding)
-        │   └── QA sub-agent          round 1: pass
-        └── Story QA                  separate agent on the Story PR, rerun after S5
-```
-
-How the work flowed:
-
-1. The Orchestrator routes the Story to a Lead. The Lead cuts the Story Branch and splits the work into Slices.
-2. Each Slice: the Dev builds it and sends the Lead a `review-request`. The Lead spawns a fresh QA sub-agent, gets a `verdict` back as its result, and forwards a `fail` to the Dev. That is the Fix Loop. When QA passes, the Lead sends the Orchestrator an `awaiting-merge` message with the Slice PR, the verdict and the CI state.
-3. The Orchestrator merges a Slice PR into the Story Branch with a merge commit once CI and e2e are green, then replies to the Lead. It never merges into the Target Branch without the owner.
-4. When every Slice is in, the Lead opens one Story PR from the Story Branch into the Target Branch and starts the Story QA. A finding there becomes one more Slice (S5 here), and the Story QA runs again.
-5. The Lead sends `story-ready`, and the Orchestrator tells the owner. The owner reviews the one Story PR and merges it.
-
-When something outside a Slice breaks (say a CI job fails on every later Slice PR because of a stale cache on the runner), the Lead fixes it in its own small PR into the Story Branch, the Orchestrator merges it first, and the Slice branches pick it up before they ask for a merge.
 
 ## Updating
 
@@ -94,6 +83,8 @@ Edit in this clone, bump `version` in the plugin's `.claude-plugin/plugin.json`,
 ```text
 /plugin marketplace update pingsunn-skills
 ```
+
+The diagrams are generated by [docs/ps-factory/diagrams.py](docs/ps-factory/diagrams.py); the file says how to re-render them.
 
 ## Other skills I use
 

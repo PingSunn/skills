@@ -15,7 +15,7 @@
     {
       "name": "ps-factory",
       "source": "./plugins/ps-factory",
-      "description": "Run coding work as an agent team on Orca or Herdr: Orchestrator, Lead per Story, Dev per Slice, QA per review round."
+      "description": "Run coding work as an agent team on Orca: Orchestrator, Manager per Story, Lead Dev per Slice, QA per review round."
     }
   ]
 }
