@@ -1,16 +1,23 @@
 # skills
 
-Agent skills I wrote, installable with the [`skills`](https://github.com/vercel-labs/skills) CLI.
+Claude Code plugins I wrote. Add the marketplace once:
 
-```sh
-npx skills add PingSunn/skills -g -a claude-code
+```text
+/plugin marketplace add PingSunn/skills
 ```
 
-## Skills in this repo
+## Plugins in this repo
 
-| Skill | What it does |
+### ps-factory plugin
+
+Runs coding work as an agent team on Orca or Herdr: one Orchestrator per project, a Lead per Story, a Dev per Slice and a QA sub-agent per review round, with Story Branches and small Slice pull requests.
+
+| Command | What it does |
 | --- | --- |
-| [ps-factory](skills/ps-factory/SKILL.md) | Runs coding work as an agent team on Orca or Herdr: one Orchestrator per project, a Lead per Story, a Dev per Slice and a QA sub-agent per review round, with Story Branches and small Slice pull requests. |
+| `/ps-factory:init` | Sets up a project once: Project Policy, state folder, Orca repo. |
+| `/ps-factory:run` | Starts the Orchestrator in the project's main checkout. Describe the work and it routes it to Stories. |
+
+Install: `/plugin install ps-factory@pingsunn-skills`. The plugin brings its own SessionStart hook that restores state after `/clear`, compaction or resume. If you installed ps-factory before with `npx skills`, run `/ps-factory:init` once: it removes the old hook from `~/.claude/settings.json`.
 
 ### ps-figcraft plugin
 
@@ -30,7 +37,7 @@ Install: `/plugin marketplace add PingSunn/skills`, then `/plugin install ps-fig
 
 The clip is rendered frame by frame from [docs/media-src/ps-factory-clip.html](docs/media-src/ps-factory-clip.html) with [docs/media-src/render.cjs](docs/media-src/render.cjs) (`node render.cjs <html> <out.mp4> 60`, needs Playwright and ffmpeg).
 
-Quick start: install the repo, open a Claude Code chat in your project's main checkout, run `/ps-factory init` once, then `/ps-factory` and describe the work.
+Quick start: install the plugin, open a Claude Code chat in your project's main checkout, run `/ps-factory:init` once, then `/ps-factory:run` and describe the work.
 
 ### Agent Tree
 
@@ -66,10 +73,10 @@ When something outside a Slice breaks (say a CI job fails on every later Slice P
 
 ## Updating
 
-Edit in this clone, push, then on each machine:
+Edit in this clone, bump `version` in the plugin's `.claude-plugin/plugin.json`, push, then on each machine:
 
-```sh
-npx skills update ps-factory -g
+```text
+/plugin marketplace update pingsunn-skills
 ```
 
 ## Other skills I use
