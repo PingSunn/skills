@@ -6,6 +6,26 @@ Claude Code plugins I wrote. Add the marketplace once:
 /plugin marketplace add PingSunn/skills
 ```
 
+## Install scopes
+
+A plugin installs into one of three scopes. `/plugin install` asks which; from a shell, pass `--scope`:
+
+```sh
+claude plugin install ps-factory@pingsunn-skills --scope user     # default
+claude plugin install ps-factory@pingsunn-skills --scope project
+claude plugin install ps-factory@pingsunn-skills --scope local
+```
+
+| Scope | Saved in | Who gets it | Use it when |
+| --- | --- | --- | --- |
+| `user` | `~/.claude/settings.json` | You, in every project on this machine | You want the plugin everywhere. |
+| `project` | `<repo>/.claude/settings.json`, committed | Everyone who works in the repo, in every checkout and worktree | The team should share it. Also add the marketplace with `--scope project`, so teammates can install it. |
+| `local` | `<repo>/.claude/settings.local.json`, gitignored | You, in this one checkout | You want to try it in one repo without telling the team. |
+
+For **ps-factory**, use `user` or `project`. Leads and Devs run in new worktrees, and a new worktree does not get the gitignored `settings.local.json`, so with `local` the workers would not see the plugin or its hook.
+
+Uninstall, disable or update with `claude plugin uninstall|disable|update <plugin> --scope <scope>`, using the scope you installed it in.
+
 ## Plugins in this repo
 
 ### ps-factory plugin
@@ -31,13 +51,9 @@ Three commands that turn comments in a FigCraft file into work. A comment counts
 
 Install: `/plugin marketplace add PingSunn/skills`, then `/plugin install ps-figcraft@pingsunn-skills`. FigCraft must run with `--control 41871` and its MCP server attached (`figcraft-cli mcp --attach 41871`).
 
-### ps-factory in 30 seconds
+### ps-factory quick start
 
-[▶ Watch the clip (MP4, 30 s)](docs/media/ps-factory.mp4)
-
-The clip is rendered frame by frame from [docs/media-src/ps-factory-clip.html](docs/media-src/ps-factory-clip.html) with [docs/media-src/render.cjs](docs/media-src/render.cjs) (`node render.cjs <html> <out.mp4> 60`, needs Playwright and ffmpeg).
-
-Quick start: install the plugin, open a Claude Code chat in your project's main checkout, run `/ps-factory:init` once, then `/ps-factory:run` and describe the work.
+Install the plugin, open a Claude Code chat in your project's main checkout, run `/ps-factory:init` once, then `/ps-factory:run` and describe the work.
 
 ### Agent Tree
 
