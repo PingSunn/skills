@@ -33,7 +33,7 @@ Uninstall, disable or update with `claude plugin uninstall|disable|update <plugi
 Runs coding work as an agent team on Orca or Herdr: one Orchestrator per project, a Lead per Story, a Dev per Slice and a QA sub-agent per review round, with Story Branches and small Slice pull requests.
 
 | Command | What it does |
-| --- | --- |
+| ---- | --- |
 | `/ps-factory:init` | Sets up a project once: Project Policy, state folder, Orca repo. |
 | `/ps-factory:run` | Starts the Orchestrator in the project's main checkout. Describe the work and it routes it to Stories. |
 
@@ -44,7 +44,7 @@ Install: `/plugin install ps-factory@pingsunn-skills`. The plugin brings its own
 Three commands that turn comments in a FigCraft file into work. A comment counts when it starts with `!fix`.
 
 | Command | What it does |
-| --- | --- |
+| ---- | --- |
 | `/ps-figcraft:fix` | Fixes the design in FigCraft from open `!fix` threads and replies with what changed. Asks before touching a variable or component used elsewhere. Leaves resolving to you. |
 | `/ps-figcraft:code` | Makes the code match the fixed threads on a new branch and stops at the commit. |
 | `/ps-figcraft:to-pr` | Opens a pull request with before and after screenshots of the real pages. |
