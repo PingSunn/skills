@@ -22,7 +22,7 @@ You describe work in one chat. ps-factory splits it into Stories and Slices, bui
 
 1. Install with `user` or `project` scope ([why](#install-scopes)): `/plugin install ps-factory@pingsunn-skills`.
 2. Open a Claude Code chat in your project's main checkout, in Orca.
-3. Run `/ps-factory:init` once. It writes the Project Policy (`.pingsunn-kit/ps-factory/policy.md`), creates the state folder, checks that `gh` can open pull requests, and adds the repo to Orca.
+3. Run `/ps-factory:init` once. It writes the Project Policy (`.pingsunn-kit/ps-factory/policy.md`), creates the state folder, sets the auto-compact point in `~/.claude/settings.json` (with your OK), checks that `gh` can open pull requests, and adds the repo to Orca.
 4. Run `/ps-factory:run` and describe the work, in Thai or English.
 
 | Command | What it does |
