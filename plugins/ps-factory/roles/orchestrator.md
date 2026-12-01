@@ -33,13 +33,13 @@ All under `~/.pingsunn-kit/ps-factory/<project>/`:
 
 ## Open a Story
 
-1. Pick a short kebab-case slug. Write the Story brief: goal, acceptance criteria, source (issue URL or "owner prompt"), constraints. Copy acceptance criteria from the issue when there is one; otherwise draft them and confirm them with the owner before starting.
+1. Pick a short kebab-case slug. Write the Story brief: goal, acceptance criteria, source (issue URL or "owner prompt"), constraints. List the Story's **tracker cards**: the issues whose work the Story does (the API or task issues, not only their feature parent). Copy acceptance criteria from the issue when there is one; otherwise draft them and confirm them with the owner before starting.
 2. Add the ledger row, then start the Manager (runtime file: *start Manager*) in a new child workspace based on the Target Branch, with the brief and `ps-factory role: Manager`. Fill in the Manager's address once the start returns.
 3. Tell the owner in one line that the Story is open and how many Stories are open now.
 
 ## When a Manager reports
 
-Update the ledger row first, then act on the Report type (see [reports.md](../reference/reports.md)):
+Update the ledger row and any tracker cards (below) first, then act on the Report type (see [reports.md](../reference/reports.md)):
 
 - `needs-decision`: put the question to the owner in plain words with the Manager's recommendation; log the answer in `decisions.md`; send it back as a reply.
 - `awaiting-merge`: if the Project Policy lets you merge it and its checks pass, merge it and tell the Manager; otherwise ask the owner to merge, and tell the Manager once merged.
@@ -47,6 +47,17 @@ Update the ledger row first, then act on the Report type (see [reports.md](../re
 - `loop-capped`: tell the owner which Slice hit the Fix Loop cap, the open findings and what the Manager decided; log it in `decisions.md`. No answer is needed unless the owner disagrees, then send their decision to the Manager.
 - `refresh-ready`: refresh the Manager.
 - `blocked`: tell the owner what blocks and what would unblock it.
+
+## Tracker cards
+
+When a Story has tracker cards, you keep them current; the team reads the cards, not the ledger. Do it in the same step as the ledger update:
+
+- Manager started: move each card to the tracker's in-progress status and comment that work started, with the Story Branch.
+- A Slice merges, an owner decision changes the scope or rules, or the Story is blocked: one short comment saying what changed and what is next.
+- `story-ready`: move the cards to the in-review status and comment with the Story pull request URL.
+- Story pull request merged: move the cards to done.
+
+Write card comments in the language the card is written in. Keep them to a few lines; detail stays in the Story Notes. Use the tracker named in the project's agent docs (e.g. `docs/agents/issue-tracker.md`).
 
 ## Refresh a Manager
 
