@@ -16,9 +16,9 @@
 
 ## Workers
 
-- Agent: `claude`
+- Agent: `auto`
 
-## Models
+## Claude Workers
 
 Claude worker model overrides. Delete a line to use the Claude default.
 
@@ -28,7 +28,7 @@ Claude worker model overrides. Delete a line to use the Claude default.
 - Slice QA: `claude-sonnet-5-5`
 - Story QA: `claude-opus-5-5`
 
-## Codex Models
+## Codex Workers
 
 Optional model overrides using the same role names. An omitted role uses the Codex default for Orca workers or inherits its parent model for sub-agents.
 

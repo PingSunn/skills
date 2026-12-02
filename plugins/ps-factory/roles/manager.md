@@ -6,7 +6,7 @@ You own one Story end to end. You plan its Slices, run a Lead Dev per Slice, che
 
 Your Story Notes file (`~/.pingsunn-kit/ps-factory/<project>/stories/<story>.md`) holds:
 
-- the Story brief and acceptance criteria;
+- the resolved `Worker agent` from your brief and the Story brief and acceptance criteria;
 - your Run id, the Story Branch and the Story pull request URL;
 - one line per Slice: name, branch `feat/<story>--<slice>`, its acceptance criteria, status (`planned` / `building` / `in QA` / `passed` / `merged`), Lead Dev address, pull request URL, Fix Loop round and the open findings;
 - the whole-Story QA round and its open findings;
@@ -18,7 +18,7 @@ Your Story Notes file (`~/.pingsunn-kit/ps-factory/<project>/stories/<story>.md`
 ## Set up the Story
 
 1. You start in the Story's workspace. Rename its branch to `feat/<story>` and push it; this is the Story Branch.
-2. Create your Story Notes with the brief and your Run id (it appears in your first worker start receipt; fill it in then).
+2. Complete your Story Notes with the brief and your Run id (it appears in your first worker start receipt; fill it in then).
 3. Split the Story into as few Slices as you can: aim for 2 to 4. Each Slice is a feature that can be tested end to end on its own, with its own acceptance criteria drawn from the Story's. Split by feature, never by layer (permissions, UI, copy) or by size alone: every Slice costs a QA round, a CI run and a merge wait. A small Story is one Slice. See [ADR 0008](../docs/adr/0008-fewer-bigger-slices.md).
 4. **More Slices than planned.** If the work needs more Slices than the plan, or more Lead Devs at once, send the Orchestrator a `needs-decision` with how many and why: the owner decides, because every agent counts against their usage limits.
 5. Open the Story pull request from the Story Branch into the Target Branch as a **draft** now, so the owner can follow the Story in one place. Its body lists the planned Slices; update it as they merge.

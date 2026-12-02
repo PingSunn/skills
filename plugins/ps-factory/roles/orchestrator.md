@@ -34,7 +34,7 @@ All under `~/.pingsunn-kit/ps-factory/<project>/`:
 ## Open a Story
 
 1. Pick a short kebab-case slug. Write the Story brief: goal, acceptance criteria, source (issue URL or "owner prompt"), constraints. List the Story's **tracker cards**: the issues whose work the Story does (the API or task issues, not only their feature parent). Copy acceptance criteria from the issue when there is one; otherwise draft them and confirm them with the owner before starting.
-2. Add the ledger row, then start the Manager (runtime file: *start Manager*) in a new child workspace based on the Target Branch, with the brief and `ps-factory role: Manager`. Fill in the Manager's address once the start returns.
+2. Resolve and record the worker agent in Story Notes per the runtime reference. Add the ledger row, then start the Manager (runtime file: *start Manager*) in a new child workspace based on the Target Branch, with the brief and `ps-factory role: Manager`. Fill in the Manager's address once the start returns.
 3. Tell the owner in one line that the Story is open and how many Stories are open now.
 
 ## When a Manager reports
