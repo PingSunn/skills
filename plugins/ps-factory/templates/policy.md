@@ -16,7 +16,7 @@
 
 ## Workers
 
-- Agent: `claude`
+- Agent: `auto`
 
 ## Models
 
