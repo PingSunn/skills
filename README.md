@@ -66,7 +66,7 @@ codex plugin add ps-factory@pingsunn-skills
 codex plugin add ps-figcraft@pingsunn-skills
 ```
 
-Start a new Codex session. Invoke `$ps-factory:init` and choose `auto` for the Project Policy worker agent. New Stories use the Orchestrator’s current client. Existing Stories use their recorded agent until you request a switch. Set `Agent: claude` or `Agent: codex` to use a fixed default for new Stories. Review the SessionStart hook with `/hooks`, then invoke `$ps-factory:run`. Install the factory in the Codex profile used by Orca workers too.
+Start a new Codex session. Invoke `$ps-factory:init` and choose `auto` for the Project Policy worker agent. New Stories use the Orchestrator’s current client. Existing Stories use their recorded agent until you request a switch. Set `Agent: claude` or `Agent: codex` to use a fixed default for new Stories. Use the `## Claude Workers` and `## Codex Workers` sections to configure models by role for each client. Review the SessionStart hook with `/hooks`, then invoke `$ps-factory:run`. Install the factory in the Codex profile used by Orca workers too.
 
 Attach FigCraft MCP to the Codex session before invoking `$ps-figcraft:fix`, `$ps-figcraft:code`, or `$ps-figcraft:to-pr`. Existing FigCraft mappings and comment state carry over between clients.
 

@@ -23,8 +23,10 @@ Every Story workspace is a child of the project's main checkout, so the owner se
 
 ### Models and briefs
 
-- Claude uses `## Models`. Defaults are `claude-opus-5-5` for Manager and Story QA and `claude-sonnet-5-5` for Lead Dev, Dev and Slice QA.
-- Codex uses `## Codex Models`. If the role has an override, pass `--model <override>` when starting an Orca worker. Otherwise omit the flag and let Orca use its configured Codex model. For a Codex sub-agent, inherit the parent model when no override is specified. Apply an override when the host supports it and report an unsupported override to your coordinator.
+Read the worker section for the Story’s resolved agent. If that section is absent, use its legacy heading. When the new heading is present, use it for that agent, including when it has no overrides.
+
+- Claude uses `## Claude Workers` (legacy: `## Models`). Defaults are `claude-opus-5-5` for Manager and Story QA and `claude-sonnet-5-5` for Lead Dev, Dev and Slice QA.
+- Codex uses `## Codex Workers` (legacy: `## Codex Models`). If the role has an override, pass `--model <override>` when starting an Orca worker. Otherwise omit the flag and let Orca use its configured Codex model. For a Codex sub-agent, inherit the parent model when no override is specified. Apply an override when the host supports it and report an unsupported override to your coordinator.
 - Install ps-factory for the chosen agent on the worker machine. For Codex, verify that the worker host exposes its native sub-agent tools before starting QA rounds. If a Manager cannot spawn an independent QA, report the blocker to the Orchestrator and pause the review.
 
 Every brief's first line is `ps-factory role: <Role>`, its second `Invoke the ps-factory:run skill and follow your role file.`, its third `Write English everywhere, including your terminal replies.` Manager and Lead Dev briefs also include the resolved `Worker agent: <claude|codex>` and Story Notes path. A worker's address is `dispatch:<dispatch_id>` from the start receipt; a Lead Dev's workspace selector is the `id:` the receipt names. The first `worker-start` binds a Run to the caller: the Orchestrator's Run holds the Managers, each Manager's own Run holds its Lead Devs. QA and Dev sub-agents are not started through Orca: the Manager or Lead Dev spawns them with its agent tool, using the role model rules above.
