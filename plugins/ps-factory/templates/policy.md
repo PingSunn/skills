@@ -14,15 +14,23 @@
 
 - Open Stories at a time: <!-- leave empty for no limit -->
 
+## Workers
+
+- Agent: `claude`
+
 ## Models
 
-Delete a line to keep the skill's default.
+Claude worker model overrides. Delete a line to use the Claude default.
 
 - Manager: `claude-opus-5-5`
 - Lead Dev: `claude-sonnet-5-5`
 - Dev: `claude-sonnet-5-5`
 - Slice QA: `claude-sonnet-5-5`
 - Story QA: `claude-opus-5-5`
+
+## Codex Models
+
+Optional model overrides using the same role names. An omitted role uses the Codex default for Orca workers or inherits its parent model for sub-agents.
 
 ## Checks
 
