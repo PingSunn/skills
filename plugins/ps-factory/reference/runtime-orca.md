@@ -6,20 +6,32 @@ Load Orca's own guide once per session (`orca skills get orchestration`) and kee
 
 | Action | Command |
 | --- | --- |
-| *start Manager* (Orchestrator) | `orca orchestration worker-start --environment local --worktree new-child --name <story> --base-branch <Target Branch> --agent claude --model <Manager model> --keep-open --task-title "<story>" --spec-file <brief>` |
-| *resume Manager* (Orchestrator, for a refresh) | `orca orchestration worker-start --environment local --worktree branch:feat/<story> --agent claude --model <Manager model> --keep-open --task-title "<story> (resumed)" --spec-file <brief>` |
-| *start Lead Dev* (Manager) | `orca orchestration worker-start --environment local --worktree new-child --name <story>--<slice> --base-branch feat/<story> --agent claude --model <Lead Dev model> --task-title "<story>/<slice>" --spec-file <brief>` |
+| *start Manager* (Orchestrator) | `orca orchestration worker-start --environment local --worktree new-child --name <story> --base-branch <Target Branch> --agent <agent> <Manager model flag> --keep-open --task-title "<story>" --spec-file <brief>` |
+| *resume Manager* (Orchestrator, for a refresh) | `orca orchestration worker-start --environment local --worktree branch:feat/<story> --agent <agent> <Manager model flag> --keep-open --task-title "<story> (resumed)" --spec-file <brief>` |
+| *start Lead Dev* (Manager) | `orca orchestration worker-start --environment local --worktree new-child --name <story>--<slice> --base-branch feat/<story> --agent <agent> <Lead Dev model flag> --task-title "<story>/<slice>" --spec-file <brief>` |
 | *list workers* | `orca orchestration worker-list --environment local --json` |
 | *release worker* | `orca orchestration worker-release --dispatch <id>` |
 | *resume Run* (Manager after a reset) | `orca orchestration run-use <run_id>` with the Run id from the Story Notes |
 
 Every Story workspace is a child of the project's main checkout, so the owner sees each Story under it in Orca's sidebar. `new-child` does this on its own. If the Orchestrator cuts the Story Branch itself and creates the workspace by hand, it passes the parent explicitly: `orca worktree create --environment local --repo path:<main checkout> --name <story> --base-branch origin/feat/<story> --branch feat/<story> --setup skip --parent-worktree path:<main checkout> --json`, then starts the Manager with `--worktree branch:feat/<story>`. Never pass `--no-parent` for a Story. A workspace already created without a parent is fixed with `orca worktree set --worktree branch:feat/<story> --parent-worktree path:<main checkout> --json`.
 
-`<… model>` is the role's model from the Project Policy's `## Models` section, else the default in skills/run/SKILL.md.
+Read `Agent` under `## Workers` in Project Policy. Use `claude` if missing. Accept `claude` or `codex`; ask the owner to fix any other value before dispatch.
 
-Every brief's first line is `ps-factory role: <Role>`, its second `Invoke the ps-factory:run skill and follow your role file.`, its third `Write English everywhere, including your terminal replies.` A worker's address is `dispatch:<dispatch_id>` from the start receipt; a Lead Dev's workspace selector is the `id:` the receipt names. The first `worker-start` binds a Run to the caller: the Orchestrator's Run holds the Managers, each Manager's own Run holds its Lead Devs. QA and Dev sub-agents are not started through Orca: the Manager or Lead Dev spawns them with its agent tool, passing the role's model.
+- Claude uses `## Models`. Defaults are `claude-opus-5-5` for Manager and Story QA and `claude-sonnet-5-5` for Lead Dev, Dev and Slice QA.
+- Codex uses `## Codex Models`. If the role has an override, pass `--model <override>` when starting an Orca worker. Otherwise omit the flag and let Orca use its configured Codex model. For a Codex sub-agent, inherit the parent model when no override is specified. Apply an override when the host supports it and report an unsupported override to your coordinator.
+- Install ps-factory for the chosen agent on the worker machine. For Codex, verify that the worker host exposes its native sub-agent tools before starting QA rounds. If a Manager cannot spawn an independent QA, report the blocker to the Orchestrator and pause the review.
+
+Every brief's first line is `ps-factory role: <Role>`, its second `Invoke the ps-factory:run skill and follow your role file.`, its third `Write English everywhere, including your terminal replies.` A worker's address is `dispatch:<dispatch_id>` from the start receipt; a Lead Dev's workspace selector is the `id:` the receipt names. The first `worker-start` binds a Run to the caller: the Orchestrator's Run holds the Managers, each Manager's own Run holds its Lead Devs. QA and Dev sub-agents are not started through Orca: the Manager or Lead Dev spawns them with its agent tool, using the role model rules above.
 
 Lifetimes: Managers use `--keep-open` because Orca auto-releases a worker about two minutes after its `worker_done`, and a Manager must survive between tasks. A Lead Dev in a new child workspace stays open until released: the Manager releases it once its Slice is merged.
+
+## Recovering state
+
+The bundled SessionStart hook handles `compact`, `clear` and `resume` in Claude Code and in Codex when the hook is enabled and trusted. Review it with `/hooks` in Codex. If the hook did not provide context, invoke the factory skill again and state which role is resuming. Use the existing files under the state directory in the run skill:
+
+- Orchestrator reads the ledger and decision log, then follows **On start**.
+- Manager reads the Story Notes and follows **Resume**.
+- Lead Dev finds its branch in the Story Notes and checks its commits and diff against the Story Branch before continuing. If the Slice or its acceptance criteria are missing, ask the Manager for the brief.
 
 ## Sending Reports
 

@@ -56,6 +56,20 @@ Three commands that turn comments in a FigCraft file into work. A comment counts
 
 Install: `/plugin install ps-figcraft@pingsunn-skills`. FigCraft must run with `--control 41871` and its MCP server attached (`figcraft-cli mcp --attach 41871`).
 
+## Codex in Orca
+
+Add the same marketplace and install either plugin in the Codex profile Orca uses.
+
+```sh
+codex plugin marketplace add PingSunn/skills
+codex plugin add ps-factory@pingsunn-skills
+codex plugin add ps-figcraft@pingsunn-skills
+```
+
+Start a new Codex session. Invoke `$ps-factory:init` and choose `codex` for the Project Policy worker agent, or set `Agent: codex` under `## Workers` once existing Stories finish. Review the SessionStart hook with `/hooks`, then invoke `$ps-factory:run`. Install the factory in the Codex profile used by Orca workers too.
+
+Attach FigCraft MCP to the Codex session before invoking `$ps-figcraft:fix`, `$ps-figcraft:code`, or `$ps-figcraft:to-pr`. Existing FigCraft mappings and comment state carry over between clients.
+
 ## Install scopes
 
 A plugin installs into one of three scopes. `/plugin install` asks which; from a shell, pass `--scope`:

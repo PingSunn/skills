@@ -20,7 +20,7 @@ All under `~/.pingsunn-kit/ps-factory/<project>/`:
 
 1. Read the Project Policy. If it is missing, tell the owner and offer `/ps-factory:init`.
 2. Read `ledger.md` and the tail of `decisions.md`. Each ledger row is an open Story with its Manager's address. Check that each Manager is still reachable (runtime file: *list workers*); mark unreachable ones in the ledger and tell the owner.
-3. Tell the owner, in a few lines, which Stories are open and what waits on them. If this chat is not running Sonnet, mention once that `/model sonnet` is enough for the Orchestrator.
+3. Tell the owner, in a few lines, which Stories are open and what waits on them. In Claude Code, mention once that `/model sonnet` is enough for the Orchestrator if the chat uses a different model.
 
 ## When the owner gives you work
 
@@ -69,7 +69,7 @@ After any Story pull request merges into the Target Branch, send every other ope
 
 ## Checkpoints: telling the owner to clear you
 
-You cannot clear your own context; the owner can. At a **checkpoint** (no question waiting on the owner, every state file up to date, no message half-sent) and when this session has handled a lot of work since its last reset, end your reply with one line: `Checkpoint: safe to /clear.` After a `/clear` or a compaction, a hook puts the ledger and recent decisions back into your context; continue from "On start".
+You cannot clear your own context; the owner can. At a **checkpoint** (no question waiting on the owner, every state file up to date, no message half-sent) and when this session has handled a lot of work since its last reset, end your reply with one line: `Checkpoint: safe to /clear.` After a reset, follow **Recovering state** in the runtime reference and continue from **On start**.
 
 ## Close a Story
 
