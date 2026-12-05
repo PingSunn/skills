@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: setup.sh check | clone <git-url> | scaffold | launchd
+# Usage: setup.sh check | remote | clone [git-url] | scaffold | launchd
 set -u
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -94,9 +94,29 @@ do_check() {
   fi
 }
 
+do_remote() {
+  if [ -n "${PS_WIKI_REMOTE:-}" ]; then
+    printf '%s\n' "$PS_WIKI_REMOTE"
+    return 0
+  fi
+  command -v gh >/dev/null 2>&1 || return 1
+  local login name
+  login="$(gh api user -q .login 2>/dev/null)" || return 1
+  [ -n "$login" ] || return 1
+  for name in ${PS_WIKI_REPO_NAMES:-brain ps-wiki wiki}; do
+    if gh repo view "$login/$name" --json name >/dev/null 2>&1; then
+      printf 'git@github.com:%s/%s.git\n' "$login" "$name"
+      return 0
+    fi
+  done
+  return 1
+}
+
 do_clone() {
   local url="${1:-}"
-  [ -n "$url" ] || { echo "usage: setup.sh clone <git-url>" >&2; exit 2; }
+  if [ -z "$url" ]; then
+    url="$(do_remote)" || { echo "no wiki repo found: set PS_WIKI_REMOTE or pass a URL" >&2; exit 3; }
+  fi
   if [ -e "$w" ]; then
     echo "$w already exists; not cloning" >&2
     exit 1
@@ -133,8 +153,9 @@ do_scaffold() {
 
 case "$cmd" in
   check) do_check; [ "$fails" -eq 0 ] ;;
+  remote) do_remote || { echo "no wiki repo found" >&2; exit 3; } ;;
   clone) do_clone "${2:-}" ;;
   scaffold) do_scaffold ;;
   launchd) bash "$here/install-launchd.sh" install "${2:-900}" ;;
-  *) echo "usage: setup.sh check | clone <git-url> | scaffold | launchd [seconds]" >&2; exit 2 ;;
+  *) echo "usage: setup.sh check | remote | clone [git-url] | scaffold | launchd [seconds]" >&2; exit 2 ;;
 esac

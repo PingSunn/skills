@@ -13,8 +13,9 @@ Scripts are in `${CLAUDE_PLUGIN_ROOT}/scripts`. Every step is safe to repeat: ch
 The path is `$PS_WIKI_DIR`, default `~/ps-wiki`. Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/setup.sh" check` and read its tab-separated `status  item  detail` lines.
 
 - **Wiki exists and is a git repo:** go to step 2.
-- **Path missing:** ask the user (one question) whether to clone an existing wiki repo (ask for the URL), use a folder elsewhere (ask for the path), or start a new wiki here.
-  - Clone: `PS_WIKI_DIR=<path> bash .../setup.sh clone <url>`.
+- **Path missing:** run `bash .../setup.sh remote`. It prints the wiki repo URL from `PS_WIKI_REMOTE`, or finds `<gh login>/brain`, `/ps-wiki` or `/wiki` on GitHub.
+  - Found: clone it without asking: `bash .../setup.sh clone`. Say which repo was cloned.
+  - Not found (exit 3): ask the user (one question) whether to clone a repo (ask for the URL, then `setup.sh clone <url>`), use a folder elsewhere (ask for the path), or start a new wiki here.
   - Elsewhere: use that path as `PS_WIKI_DIR` for every later command and set it in step 3.
   - New: `bash .../setup.sh scaffold`, then ask whether to create a private GitHub repo for it (`gh repo create <name> --private --source <path> --push`); do it only on a yes.
 - **Folder exists but has no `SCHEMA.md`/`index.md`/`log.md`:** offer `setup.sh scaffold`; it only adds missing files.
