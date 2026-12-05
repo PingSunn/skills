@@ -11,6 +11,7 @@ Claude Code plugins I wrote. Add the marketplace once, then install the ones you
 | --- | --- |
 | [ps-factory](#ps-factory) | Runs coding work as an agent team on Orca, from one chat. |
 | [ps-figcraft](#ps-figcraft) | Turns `!fix` comments in a FigCraft file into design fixes, code and a pull request. |
+| [ps-wiki](#ps-wiki) | Runs an LLM-maintained personal wiki (second brain) in a git repo: context and milestone hooks, ingest/query/lint/log skills, automatic sync. |
 
 ## ps-factory
 
@@ -121,3 +122,22 @@ Not published here; install them from their authors.
 | orca-cli | bundled with Orca |
 | teach | source not recorded |
 | herdr | bundled with Herdr |
+
+## ps-wiki
+
+Keeps a personal wiki in the [LLM-wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) in a git repo, and makes Claude use it without being reminded.
+
+1. Clone your wiki repo to `~/ps-wiki`, or set `PS_WIKI_DIR` in the `env` block of `~/.claude/settings.json`. The repo needs a `SCHEMA.md` (its rules), `index.md` and `log.md`.
+2. `/plugin install ps-wiki@pingsunn-skills`
+3. On macOS, run `/ps-wiki:sync` once and let it install the background sync job.
+
+| Hook | What it does |
+| --- | --- |
+| SessionStart | Pulls, then adds the wiki rules, the current project's page summary and any sync error to the context. |
+| UserPromptSubmit | Points Claude at `ps-wiki:ingest` or `ps-wiki:log` when you share a link to keep or say "remember this". |
+| PostToolUse | Notes milestones (commit, PR, merge, deploy) for write-back. |
+| Stop | Commits the wiki; hands Claude any milestone not yet written back. |
+| PreCompact | Keeps a "Not yet in the wiki" list through compaction. |
+| SessionEnd | Pushes in the background. |
+
+Skills: `/ps-wiki:ingest`, `/ps-wiki:query`, `/ps-wiki:lint`, `/ps-wiki:log`, `/ps-wiki:sync`. Decisions are in [plugins/ps-wiki/docs/adr](plugins/ps-wiki/docs/adr).
