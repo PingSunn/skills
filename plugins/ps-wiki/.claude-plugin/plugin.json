@@ -1,0 +1,10 @@
+{
+  "name": "ps-wiki",
+  "description": "Keep an LLM-maintained personal wiki (second brain) in a git repo: hooks load context and catch milestones, skills ingest, query, lint and log, and the wiki syncs to git on its own.",
+  "version": "0.1.0",
+  "author": {
+    "name": "PingSunn"
+  },
+  "repository": "https://github.com/PingSunn/skills",
+  "keywords": ["wiki", "second-brain", "knowledge-base", "git-sync", "hooks"]
+}

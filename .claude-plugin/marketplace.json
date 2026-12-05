@@ -16,6 +16,11 @@
       "name": "ps-factory",
       "source": "./plugins/ps-factory",
       "description": "Run coding work as an agent team on Orca: Orchestrator, Manager per Story, Lead Dev per Slice, QA per review round."
+    },
+    {
+      "name": "ps-wiki",
+      "source": "./plugins/ps-wiki",
+      "description": "Keep an LLM-maintained personal wiki (second brain) in git: context and milestone hooks, ingest/query/lint/log skills, automatic git sync."
     }
   ]
 }
