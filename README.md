@@ -127,9 +127,8 @@ Not published here; install them from their authors.
 
 Keeps a personal wiki in the [LLM-wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) in a git repo, and makes Claude use it without being reminded.
 
-1. Clone your wiki repo to `~/ps-wiki`, or set `PS_WIKI_DIR` in the `env` block of `~/.claude/settings.json`. The repo needs a `SCHEMA.md` (its rules), `index.md` and `log.md`.
-2. `/plugin install ps-wiki@pingsunn-skills`
-3. On macOS, run `/ps-wiki:sync` once and let it install the background sync job.
+1. `/plugin install ps-wiki@pingsunn-skills`
+2. Run `/ps-wiki:setup` on each machine. It finds the wiki (`~/ps-wiki`, or `PS_WIKI_DIR`), clones your wiki repo or scaffolds a new one, offers to convert an Obsidian vault's `[[wikilinks]]`, sets the path and permissions in `~/.claude/settings.json` with your OK, installs the background sync job on macOS, and checks everything. Run it again any time; it only fixes what is missing.
 
 | Hook | What it does |
 | --- | --- |
@@ -140,4 +139,4 @@ Keeps a personal wiki in the [LLM-wiki pattern](https://gist.github.com/karpathy
 | PreCompact | Keeps a "Not yet in the wiki" list through compaction. |
 | SessionEnd | Pushes in the background. |
 
-Skills: `/ps-wiki:ingest`, `/ps-wiki:query`, `/ps-wiki:lint`, `/ps-wiki:log`, `/ps-wiki:sync`. Decisions are in [plugins/ps-wiki/docs/adr](plugins/ps-wiki/docs/adr).
+Skills: `/ps-wiki:setup`, `/ps-wiki:ingest`, `/ps-wiki:query`, `/ps-wiki:lint`, `/ps-wiki:log`, `/ps-wiki:sync`. Decisions are in [plugins/ps-wiki/docs/adr](plugins/ps-wiki/docs/adr).
