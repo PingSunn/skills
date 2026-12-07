@@ -58,7 +58,7 @@ tags: []
 - **Ingest:** save the raw copy to `sources/` (`status: unprocessed`), update or create the wiki pages it touches with links both ways, set `status: ingested`, update `index.md`, append `log.md`.
 - **Query:** search `index.md` then pages; answer with links; say when the wiki has nothing; offer to file real syntheses under `wiki/syntheses/`.
 - **Lint:** broken links, orphans, frontmatter drift, stale `updated`, sources stuck `unprocessed`, contradictions. Report, then fix what the owner approves.
-- **Project update:** after significant work, update `wiki/projects/<name>.md` and append `log.md`.
+- **Project update:** after significant work, update `wiki/projects/<name>.md` (or `wiki/projects/<group>/<name>.md` when projects are grouped, e.g. by client) and append `log.md`.
 - **Lesson:** one short page per mistake: what went wrong, the rule next time, why.
 
 ## log.md format

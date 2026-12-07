@@ -9,7 +9,7 @@ The wiki lives at `$PS_WIKI_DIR` (default `~/ps-wiki`). Resolve it with `echo "$
 
 Pick what the work is:
 
-- **Project update** (feature done, milestone, deploy, status change): update `wiki/projects/<name>.md` (status, what changed, decisions) and bump `updated`.
+- **Project update** (feature done, milestone, deploy, status change): update the project page, `wiki/projects/<name>.md` or `wiki/projects/<group>/<name>.md`, (status, what changed, decisions) and bump `updated`.
 - **Decision** worth keeping beyond one project: a `wiki/decisions/` page.
 - **Lesson** (a mistake and its fix or rule): a `wiki/lessons/` page, short: what went wrong, the rule next time, why it happened.
 - **Fact or preference** the user asked to remember: the page it belongs on. Never edit `wiki/preferences.md` without the user's explicit OK.
