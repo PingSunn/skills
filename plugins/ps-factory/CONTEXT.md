@@ -2,7 +2,7 @@
 
 The owner's project-agnostic way of running coding work through a team of agents: one Orchestrator routes work to per-Story Managers, each Manager runs a Lead Dev per Slice and checks each Slice with a QA it spawns as a sub-agent, and each Lead Dev may use Dev sub-agents inside its Slice.
 
-ADRs before 0009 say Lead for Manager and Dev for Lead Dev.
+ADRs before 0009 say Lead for Manager and Dev for Lead Dev. ADRs before 0014 say project for Workspace and assume a single Repo.
 
 ## Language
 
@@ -28,10 +28,20 @@ _Avoid_: helper, assistant
 A sub-agent the Manager spawns fresh to check one Slice round, or the whole Story, against its acceptance criteria and give a verdict.
 _Avoid_: reviewer, tester, checker
 
+### Place
+
+**Workspace**:
+The folder the Orchestrator runs in, holding one or more Repos; the factory keeps one Story Ledger per Workspace. A single-repository project is a Workspace of one Repo whose root is the Repo itself.
+_Avoid_: project, monorepo, root
+
+**Repo**:
+One git repository in a Workspace, with its own Target Branch, checks and pull requests.
+_Avoid_: project, service, module
+
 ### Work
 
 **Story**:
-One unit of work with its own outcome, owned by exactly one Manager; it may come from a tracker issue or from the owner's prompt. It stays open until its Story Branch is merged into the Target Branch and the owner confirms it is closed.
+One unit of work with its own outcome, owned by exactly one Manager; it may come from a tracker issue or from the owner's prompt. It touches one or more Repos, and stays open until every one of its Story Branches is merged into its Repo's Target Branch and the owner confirms it is closed.
 _Avoid_: เรื่อง, task, ticket, job
 
 **Fix Loop**:
@@ -55,23 +65,23 @@ Replacing a Manager with a fresh one that resumes its Story from the Story Notes
 _Avoid_: restart, reset, respawn
 
 **Story Notes**:
-A Manager's detailed record of its own Story: its Slices with their acceptance criteria, pull requests, Fix Loop outcomes and decisions.
+A Manager's detailed record of its own Story: its Repos with their Story Branches and Story pull requests, its Slices with their acceptance criteria, pull requests, Fix Loop outcomes and decisions.
 _Avoid_: story log, journal
 
 **Project Policy**:
-The per-project rules the factory follows, such as which branch Stories merge into and whether the Orchestrator may merge without the owner; with no Project Policy, nothing merges until the owner says so.
+The rules the factory follows, in two levels: Workspace rules (who merges, limits, workers and models, the Repos in merge order) and each Repo's rules (its Target Branch, checks and notes). A one-Repo Workspace keeps both in the Repo's `policy.md`; a multi-Repo Workspace keeps the Workspace rules in `workspace.md` at its root. With no Project Policy, nothing merges until the owner says so.
 _Avoid_: config, settings
 
 **Target Branch**:
-The branch a Story finally merges into, named by the Project Policy: the branch the project develops on, such as main, dev or develop.
+The branch a Story finally merges into in one Repo, named by that Repo's Project Policy: the branch the Repo develops on, such as main, dev or develop.
 _Avoid_: base branch, trunk, main
 
 **Story Branch**:
-The branch a Story's work collects on before one pull request takes it into the Target Branch.
+The branch `feat/<story>` a Story's work collects on in one Repo before one Story pull request takes it into that Repo's Target Branch. A Story has one Story Branch per Repo it touches.
 _Avoid_: feature branch, integration branch
 
 **Slice**:
-One independent part of a Story, built by one Lead Dev and merged into the Story Branch through its own pull request after QA passes it.
+One independent part of a Story in exactly one Repo, built by one Lead Dev and merged into that Repo's Story Branch through its own pull request after QA passes it.
 _Avoid_: sub-task, sub-PR, chunk
 
 **Routing**:

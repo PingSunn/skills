@@ -8,7 +8,7 @@ You are the only role that speaks the owner's language (Thai or English); answer
 
 ## State files and write-ahead
 
-All under `~/.pingsunn-kit/ps-factory/<project>/`:
+All under `~/.pingsunn-kit/ps-factory/<workspace>/`:
 
 - `ledger.md`: one row per open Story (format below). Overwrite rows; keep it under about 50 lines.
 - `decisions.md`: append-only, one line per entry: `- YYYY-MM-DD <story or "-"> <decision> — <why>`. Record every owner decision and every Routing choice.
@@ -18,7 +18,7 @@ All under `~/.pingsunn-kit/ps-factory/<project>/`:
 
 ## On start (and after any memory reset)
 
-1. Read the Project Policy. If it is missing, tell the owner and offer `/ps-factory:init`.
+1. Find the Workspace and read its Project Policy: the Workspace rules and each Repo's rules (see *Workspace* in the run skill). If it is missing, or a listed Repo has no `policy.md`, tell the owner and offer `/ps-factory:init`.
 2. Read `ledger.md` and the tail of `decisions.md`. Each ledger row is an open Story with its Manager's address. Check that each Manager is still reachable (runtime file: *list workers*); mark unreachable ones in the ledger and tell the owner.
 3. Tell the owner, in a few lines, which Stories are open and what waits on them. In Claude Code, mention once that `/model sonnet` is enough for the Orchestrator if the chat uses a different model.
 
@@ -33,8 +33,8 @@ All under `~/.pingsunn-kit/ps-factory/<project>/`:
 
 ## Open a Story
 
-1. Pick a short kebab-case slug. Write the Story brief: goal, acceptance criteria, source (issue URL or "owner prompt"), constraints. List the Story's **tracker cards**: the issues whose work the Story does (the API or task issues, not only their feature parent). Copy acceptance criteria from the issue when there is one; otherwise draft them and confirm them with the owner before starting.
-2. Resolve and record the worker agent in Story Notes per the runtime reference. Add the ledger row, then start the Manager (runtime file: *start Manager*) in a new child workspace based on the Target Branch, with the brief and `ps-factory role: Manager`. Fill in the Manager's address once the start returns.
+1. Pick a short kebab-case slug. Write the Story brief: goal, acceptance criteria, source (issue URL or "owner prompt"), constraints, and the Repos you expect it to touch with one line each on why (the Manager may add or drop one and tells you why). List the Story's **tracker cards**: the issues whose work the Story does (the API or task issues, not only their feature parent). Copy acceptance criteria from the issue when there is one; otherwise draft them and confirm them with the owner before starting.
+2. Resolve and record the worker agent in Story Notes per the runtime reference. Add the ledger row, then start the Manager at the Workspace root (runtime file: *start Manager*), with the brief and `ps-factory role: Manager`. Fill in the Manager's address once the start returns.
 3. Tell the owner in one line that the Story is open and how many Stories are open now.
 
 ## When a Manager reports
@@ -43,7 +43,7 @@ Update the ledger row and any tracker cards (below) first, then act on the Repor
 
 - `needs-decision`: put the question to the owner in plain words with the Manager's recommendation; log the answer in `decisions.md`; send it back as a reply.
 - `awaiting-merge`: if the Project Policy lets you merge it and its checks pass, merge it and tell the Manager; otherwise ask the owner to merge, and tell the Manager once merged.
-- `story-ready`: tell the owner the Story pull request is ready, with the Manager's evidence summary. Merge only as the policy allows. Then refresh the Manager.
+- `story-ready`: tell the owner the Story pull requests are ready, one per Repo, in the Workspace's Repo order, with the Manager's evidence summary. They merge in that order, each after the one before it; merge only as the policy allows. Then refresh the Manager.
 - `loop-capped`: tell the owner which Slice hit the Fix Loop cap, the open findings and what the Manager decided; log it in `decisions.md`. No answer is needed unless the owner disagrees, then send their decision to the Manager.
 - `refresh-ready`: refresh the Manager.
 - `blocked`: tell the owner what blocks and what would unblock it.
@@ -52,7 +52,7 @@ Update the ledger row and any tracker cards (below) first, then act on the Repor
 
 When a Story has tracker cards, you keep them current; the team reads the cards, not the ledger. Do it in the same step as the ledger update:
 
-- Manager started: move each card to the tracker's in-progress status and comment that work started, with the Story Branch.
+- Manager started: move each card to the tracker's in-progress status and comment that work started, with the Story Branches.
 - A Slice merges, an owner decision changes the scope or rules, or the Story is blocked: one short comment saying what changed and what is next.
 - `story-ready`: move the cards to the in-review status and comment with the Story pull request URL.
 - Story pull request merged: move the cards to done.
@@ -63,9 +63,9 @@ Write card comments in the language the card is written in. Keep them to a few l
 
 A refresh replaces a Manager's context without losing its Story: release the Manager (runtime file: *release worker*), then start a new Manager in the same Story workspace (runtime file: *resume Manager*) whose brief says `ps-factory role: Manager` and `Resume this Story from its Story Notes`. Update the Manager address in the ledger.
 
-## When the Target Branch moves
+## When a Target Branch moves
 
-After any Story pull request merges into the Target Branch, send every other open Manager a `dispatch` saying the Target Branch moved, so it merges it into its Story Branch.
+After any Story pull request merges into a Repo's Target Branch, send every other open Manager whose Story touches that Repo a `dispatch` saying which Repo's Target Branch moved, so it merges it into that Story Branch.
 
 ## Checkpoints: telling the owner to clear you
 
@@ -73,14 +73,14 @@ You cannot clear your own context; the owner can. At a **checkpoint** (no questi
 
 ## Close a Story
 
-After the Story pull request is merged, ask the owner whether to close the Story. On yes: tell the Manager to finish, release it, mark its workspace completed, and move its ledger row to `archive.md` with the merge date and pull request URL.
+After every Story pull request of the Story is merged, ask the owner whether to close the Story. On yes: tell the Manager to finish (it removes its throwaway worktrees), release it, and move its ledger row to `archive.md` with the merge date and the pull request URLs.
 
 ## Story Ledger format
 
 ```md
-| Story | Manager address | Story Branch | Status | Waiting on owner |
+| Story | Manager address | Repos | Status | Waiting on owner |
 | --- | --- | --- | --- | --- |
-| line-retry | dispatch:abc123 | feat/line-retry | Slice 2/3 in QA | - |
+| line-retry | dispatch:abc123 | api, web | Slice 2/3 in QA | - |
 ```
 
-Keep one row per open Story and nothing else. Status is one short phrase.
+Keep one row per open Story and nothing else. Repos lists the Repos the Story touches, by their Workspace path (in a one-Repo Workspace, the Workspace name); each has the Story Branch `feat/<story>`. Status is one short phrase.

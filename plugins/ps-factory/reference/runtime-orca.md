@@ -6,14 +6,24 @@ Load Orca's own guide once per session (`orca skills get orchestration`) and kee
 
 | Action | Command |
 | --- | --- |
-| *start Manager* (Orchestrator) | `orca orchestration worker-start --environment local --worktree new-child --name <story> --base-branch <Target Branch> --agent <agent> <Manager model flag> --keep-open --task-title "<story>" --spec-file <brief>` |
-| *resume Manager* (Orchestrator, for a refresh) | `orca orchestration worker-start --environment local --worktree <recorded Story workspace> --agent <agent> <Manager model flag> --keep-open --task-title "<story> (resumed)" --spec-file <brief>` |
-| *start Lead Dev* (Manager) | `orca orchestration worker-start --environment local --worktree new-child --name <story>--<slice> --base-branch feat/<story> --agent <agent> <Lead Dev model flag> --task-title "<story>/<slice>" --spec-file <brief>` |
+| *start Manager* (Orchestrator) | `orca orchestration worker-start --environment local --worktree path:<workspace root> --agent <agent> <Manager model flag> --keep-open --task-title "<story>" --spec-file <brief>` |
+| *resume Manager* (Orchestrator, for a refresh) | the same command with `--task-title "<story> (resumed)"` and the resume brief |
+| *start Lead Dev* (Manager) | `orca orchestration worker-start --environment local --worktree new-child --repo path:<repo main checkout> --name <story>--<slice> --base-branch origin/feat/<story> --agent <agent> <Lead Dev model flag> --task-title "<story>/<slice>" --spec-file <brief>` (a one-Slice Story uses `--base-branch origin/<Target Branch>`) |
 | *list workers* | `orca orchestration worker-list --environment local --json` |
 | *release worker* | `orca orchestration worker-release --dispatch <id>` |
 | *resume Run* (Manager after a reset) | `orca orchestration run-use <run_id>` with the Run id from the Story Notes |
 
-Every Story workspace is a child of the project's main checkout, so the owner sees each Story under it in Orca's sidebar. `new-child` does this on its own. If the Orchestrator cuts the Story Branch itself and creates the workspace by hand, it passes the parent explicitly: `orca worktree create --environment local --repo path:<main checkout> --name <story> --base-branch origin/feat/<story> --branch feat/<story> --setup skip --parent-worktree path:<main checkout> --json`, then starts the Manager with `--worktree branch:feat/<story>`. Never pass `--no-parent` for a Story. A workspace already created without a parent is fixed with `orca worktree set --worktree branch:feat/<story> --parent-worktree path:<main checkout> --json`.
+Managers run at the Workspace root, a folder workspace for a multi-Repo Workspace or the Repo's main checkout for a one-Repo Workspace; several Managers share it, each in its own terminal, and none of them changes the branch or files of a checkout there. Every Repo of the Workspace, and the root itself when it is a folder, must be in `orca repo list`. Lead Dev workspaces are children of the Manager's workspace, created in the Slice's Repo, so the owner sees each Slice under the Workspace in Orca's sidebar.
+
+### Story Branches and throwaway worktrees (Manager)
+
+Run these with `git -C <repo main checkout>`. `<tmp>` is `~/.pingsunn-kit/ps-factory/<workspace>/tmp/<story>/<repo>`, with `<repo>` as its Workspace path.
+
+| Action | Commands |
+| --- | --- |
+| *create Story Branch* | `fetch origin <Target Branch>`, then `push origin origin/<Target Branch>:refs/heads/feat/<story>` |
+| *sync Story Branch* | `fetch origin <Target Branch> feat/<story>`, `worktree add --detach <tmp> origin/feat/<story>`, then in `<tmp>`: `merge --no-edit origin/<Target Branch>`; on success `push origin HEAD:feat/<story>`; on conflict `merge --abort`. Always finish with `worktree remove --force <tmp>` |
+| *Story QA worktrees* | per Repo: `fetch origin feat/<story>`, `worktree add --detach <tmp> origin/feat/<story>`, plus the Repo's setup when its checks need it (the Repo's `orca.yaml` setup script, run in `<tmp>`). Remove each with `worktree remove --force <tmp>` after the verdict, then `worktree prune` |
 
 ### Choosing the Story worker agent
 
@@ -55,7 +65,7 @@ A message sent to a finished worker reopens it as a follow-up task, so routing n
 
 ## Workspace housekeeping
 
-- Status card: `orca worktree set --worktree active --workspace-status <todo|in-progress|in-review|completed> --comment "<one line>" --json`. Managers update it at each Slice merge and at `story-ready`.
-- Link pull requests: `orca reference add <PR URL> --worktree active --json`.
+- Status card: `orca worktree set --worktree active --workspace-status <todo|in-progress|in-review|completed> --comment "<one line>" --json`. Lead Devs set it on their own workspace at `review-request` and `slice-done`. Managers share the Workspace root, so they leave its card alone.
+- Link pull requests: `orca reference add <PR URL> --worktree active --json` (Lead Devs, for their Slice pull request).
 - Ask the owner's attention on a workspace: `orca worktree set --worktree active --unread --json`.
 - Lost track of mail after a reset: `orca orchestration inbox --terminal run:<run_id> --limit 50 --full` (coordinator) or `--terminal dispatch:<id>` (worker).
