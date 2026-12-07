@@ -1,5 +1,7 @@
 # ps-factory Project Policy
 
+For a Workspace of one Repo: both the Workspace and the Repo rules live here. In a multi-Repo Workspace use `workspace.md` at the Workspace root and `repo-policy.md` in each Repo instead.
+
 ## Branches
 
 - Target Branch: `<the project's development branch>`
