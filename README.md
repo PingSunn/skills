@@ -12,6 +12,7 @@ Claude Code plugins I wrote. Add the marketplace once, then install the ones you
 | [ps-factory](#ps-factory) | Runs coding work as an agent team on Orca, from one chat. |
 | [ps-figcraft](#ps-figcraft) | Turns `!fix` comments in a FigCraft file into design fixes, code and a pull request. |
 | [ps-wiki](#ps-wiki) | Runs an LLM-maintained personal wiki (second brain) in a git repo: context and milestone hooks, ingest/query/lint/log skills, automatic sync. |
+| [ps-linear](#ps-linear) | Triages the Linear inbox: each new ask, what the code already says, and a proposed answer. |
 
 ## ps-factory
 
@@ -56,6 +57,12 @@ Three commands that turn comments in a FigCraft file into work. A comment counts
 | `/ps-figcraft:to-pr` | Opens a pull request with before and after screenshots of the real pages. |
 
 Install: `/plugin install ps-figcraft@pingsunn-skills`. FigCraft must run with `--control 41871` and its MCP server attached (`figcraft-cli mcp --attach 41871`).
+
+## ps-linear
+
+One skill, `/ps-linear:inbox`. It also fires when you say "อ่าน inbox linear" or ask what is new in Linear. It reads each new mention or reply in full, checks the code behind it, and lists every ask with a proposed answer. It replies on Linear only after you decide.
+
+Install: `/plugin install ps-linear@pingsunn-skills`. Needs a Linear MCP server connected.
 
 ## Codex in Orca
 
