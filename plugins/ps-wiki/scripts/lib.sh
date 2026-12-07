@@ -54,21 +54,26 @@ sync_error_get() {
   [ -f "$PS_WIKI_STATE/sync-error" ] && cat "$PS_WIKI_STATE/sync-error"
 }
 
+project_pages() {
+  [ -d "$PS_WIKI_DIR/wiki/projects" ] || return 0
+  find "$PS_WIKI_DIR/wiki/projects" -type f -name '*.md' | LC_ALL=C sort
+}
+
 project_page_for() {
   local cwd="$1" top name page repo
   top=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) || top="$cwd"
-  for page in "$PS_WIKI_DIR"/wiki/projects/*.md; do
-    [ -f "$page" ] || continue
+  while IFS= read -r page; do
     repo=$(sed -n '2,25{/^repo:/{s/^repo:[[:space:]]*//;s/[[:space:]]*$//;p;q;};}' "$page")
     repo="${repo/#\~/$HOME}"
     if [ -n "$repo" ] && [ "${repo%/}" = "${top%/}" ]; then
       printf '%s' "$page"
       return 0
     fi
-  done
+  done < <(project_pages)
   name=$(basename "$top")
-  if [ -f "$PS_WIKI_DIR/wiki/projects/$name.md" ]; then
-    printf '%s' "$PS_WIKI_DIR/wiki/projects/$name.md"
+  page=$(project_pages | awk -v n="/$name.md" 'substr($0, length($0) - length(n) + 1) == n' | head -n 1)
+  if [ -n "$page" ]; then
+    printf '%s' "$page"
     return 0
   fi
   return 1

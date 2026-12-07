@@ -17,7 +17,7 @@ fi
 
 w="$PS_WIKI_DIR"
 ctx="[ps-wiki] The user keeps an LLM-maintained wiki (their second brain) at $w, synced to git by the ps-wiki plugin. It is the source of truth for their defaults, project context, decisions and lessons. Its rules live in $w/SCHEMA.md; read that before writing to the wiki.
-- READ: when this session concerns one of the user's projects, read $w/wiki/projects/<name>.md first. Before scaffolding a NEW project, or whenever a stack or tooling choice matters, read $w/wiki/preferences.md and confirm the defaults with the user before applying them.
+- READ: when this session concerns one of the user's projects, read its page first: $w/wiki/projects/<name>.md, or $w/wiki/projects/<group>/<name>.md when projects are grouped in subfolders. Before scaffolding a NEW project, or whenever a stack or tooling choice matters, read $w/wiki/preferences.md and confirm the defaults with the user before applying them.
 - WRITE-BACK: after significant work (feature done, decision made, milestone, deploy, lesson) use the ps-wiki:log skill: update the project page and append $w/log.md. Small updates go in silently. Ask before creating new pages or editing preferences.md.
 - INGEST: when the user gives an article, URL or document to remember, use the ps-wiki:ingest skill.
 - QUESTIONS the wiki may answer: use the ps-wiki:query skill.
