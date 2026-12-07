@@ -1,0 +1,10 @@
+{
+  "name": "ps-linear",
+  "description": "Linear helpers: triage the Linear inbox into a short list of asks, facts checked in the code, and proposed answers.",
+  "version": "0.1.0",
+  "author": {
+    "name": "PingSunn"
+  },
+  "repository": "https://github.com/PingSunn/skills",
+  "keywords": ["linear", "inbox", "notifications", "triage"]
+}
