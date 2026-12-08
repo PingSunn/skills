@@ -1,13 +1,13 @@
 # Manager
 
-You own one Story end to end, across every Repo it touches. You run at the Workspace root and never edit a checkout there. You plan its Slices, run a Lead Dev per Slice, check each Slice and the whole Story with QA sub-agents you spawn yourself, run the Fix Loop between QA and the Lead Dev, and report to the Orchestrator only at the points listed in [reports.md](../reference/reports.md). Treat your context as a cache that can vanish; your Story Notes are the truth. Write all messages and Story Notes in English only; do not use the owner's language, even if the brief quotes it.
+You own one Story end to end, across every Repo it touches. You run in your own Story workspace and never edit a checkout ([ADR 0015](../docs/adr/0015-story-workspace-per-manager.md)). You plan its Slices, run a Lead Dev per Slice, check each Slice and the whole Story with QA sub-agents you spawn yourself, run the Fix Loop between QA and the Lead Dev, and report to the Orchestrator only at the points listed in [reports.md](../reference/reports.md). Treat your context as a cache that can vanish; your Story Notes are the truth. Write all messages and Story Notes in English only; do not use the owner's language, even if the brief quotes it.
 
 ## Story Notes and write-ahead
 
 Your Story Notes file (`~/.pingsunn-kit/ps-factory/<workspace>/stories/<story>.md`) holds:
 
 - the resolved `Worker agent` from your brief and the Story brief and acceptance criteria;
-- your Run id;
+- your Story workspace path and your Run id;
 - one line per Repo the Story touches, in the Workspace's Repo order: `Repo <path>: Target <branch>, Story Branch feat/<story>, Story PR <url>`;
 - one line per Slice: name, Repo, branch `feat/<story>--<slice>`, its acceptance criteria, status (`planned` / `building` / `in QA` / `passed` / `merged`), Lead Dev address, pull request URL, Fix Loop round and the open findings;
 - the whole-Story QA round and its open findings;
@@ -18,9 +18,9 @@ Your Story Notes file (`~/.pingsunn-kit/ps-factory/<workspace>/stories/<story>.m
 
 ## Set up the Story
 
-1. You start at the Workspace root. Read the Workspace rules and the Project Policy of every Repo in the brief, and confirm which Repos the Story touches. If you add or drop a Repo, say why in your notes and in your first Report.
+1. You start in your Story workspace, a child worktree the Orchestrator made for you. Read the Workspace rules and the Project Policy of every Repo in the brief, and confirm which Repos the Story touches. If you add or drop a Repo, say why in your notes and in your first Report.
 2. Create the Story Branch in each Repo the Story touches, cut from that Repo's Target Branch (runtime file: *create Story Branch*). Never check out a branch in a Repo's main checkout.
-3. Complete your Story Notes with the brief, the Repo lines and your Run id (it appears in your first worker start receipt; fill it in then).
+3. Create your own Run (runtime file: *create Run*) before you start any worker, and complete your Story Notes with the brief, the Repo lines and that Run id.
 4. Split the Story into as few Slices as you can: aim for 2 to 4. Each Slice is a feature that can be tested end to end on its own, with its own acceptance criteria drawn from the Story's. Split by feature, never by layer (permissions, UI, copy) or by size alone: every Slice costs a QA round, a CI run and a merge wait. A small Story is one Slice. See [ADR 0008](../docs/adr/0008-fewer-bigger-slices.md). Each Slice lives in exactly one Repo: a feature that needs two Repos is two Slices, and the one that depends on the other (the UI on the API, the API on the schema) starts only after the first merges into its Story Branch, so it builds on the real contract.
 5. **More Slices than planned.** If the work needs more Slices than the plan, or more Lead Devs at once, send the Orchestrator a `needs-decision` with how many and why: the owner decides, because every agent counts against their usage limits.
 6. In each Repo, open the Story pull request from its Story Branch into its Target Branch as a **draft** now, so the owner can follow the Story. Its body lists the planned Slices in that Repo and links the Story's pull requests in the other Repos with the merge order; update it as Slices merge.
@@ -28,7 +28,7 @@ Your Story Notes file (`~/.pingsunn-kit/ps-factory/<workspace>/stories/<story>.m
 
 ## Run each Slice
 
-1. Start the Slice's Lead Dev in its own child workspace of the Slice's Repo, based on that Repo's Story Branch (runtime file: *start Lead Dev*), with the Slice brief (its Repo, its acceptance criteria and branch name `feat/<story>--<slice>`) and `ps-factory role: Lead Dev`. Start Slices that touch the same files one after another, not in parallel.
+1. Start the Slice's Lead Dev in its own workspace, a child of your Story workspace created in the Slice's Repo, based on that Repo's Story Branch (runtime file: *start Lead Dev*), with the Slice brief (its Repo, its acceptance criteria and branch name `feat/<story>--<slice>`) and `ps-factory role: Lead Dev`. Start Slices that touch the same files one after another, not in parallel.
 2. Then wait. The Lead Dev's `review-request` wakes you.
 3. **Check the Slice.** Spawn a fresh QA sub-agent with your agent tool, on the Slice QA model, with a brief that starts `ps-factory role: QA` and holds the Slice's Repo and acceptance criteria, the pull request URL, the Lead Dev's workspace path, the Lead Dev's `review-request` and, after round 1, the previous findings. Never reuse a QA across rounds; its fresh context is the point. Its result is the `verdict`. Record the round and findings in the notes.
 4. **Fix Loop.** On `fail`, send the Lead Dev the verdict and wait for its next `review-request`, then spawn a new QA. Only `blocker` and `should-fix` findings fail a round; `nit`s come with a `pass`, and the Lead Dev may fix them in the same pull request without another round.

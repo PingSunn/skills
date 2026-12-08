@@ -34,7 +34,7 @@ All under `~/.pingsunn-kit/ps-factory/<workspace>/`:
 ## Open a Story
 
 1. Pick a short kebab-case slug. Write the Story brief: goal, acceptance criteria, source (issue URL or "owner prompt"), constraints, and the Repos you expect it to touch with one line each on why (the Manager may add or drop one and tells you why). List the Story's **tracker cards**: the issues whose work the Story does (the API or task issues, not only their feature parent). Copy acceptance criteria from the issue when there is one; otherwise draft them and confirm them with the owner before starting.
-2. Resolve and record the worker agent in Story Notes per the runtime reference. Add the ledger row, then start the Manager at the Workspace root (runtime file: *start Manager*), with the brief and `ps-factory role: Manager`. Fill in the Manager's address once the start returns.
+2. Resolve and record the worker agent in Story Notes per the runtime reference. Add the ledger row, create the Story workspace (runtime file: *create Story workspace*) and record its path in the Story Notes, then start the Manager in it (runtime file: *start Manager*), with the brief and `ps-factory role: Manager`. Fill in the Manager's address once the start returns.
 3. Tell the owner in one line that the Story is open and how many Stories are open now.
 
 ## When a Manager reports
@@ -61,7 +61,7 @@ Write card comments in the language the card is written in. Keep them to a few l
 
 ## Refresh a Manager
 
-A refresh replaces a Manager's context without losing its Story: release the Manager (runtime file: *release worker*), then start a new Manager in the same Story workspace (runtime file: *resume Manager*) whose brief says `ps-factory role: Manager` and `Resume this Story from its Story Notes`. Update the Manager address in the ledger.
+A refresh replaces a Manager's context without losing its Story: release the Manager (runtime file: *release worker*), then start a new Manager in the same Story workspace (runtime file: *resume Manager*; a Story opened before ps-factory 0.4.0 has none, so create it first and record it in the Story Notes) whose brief says `ps-factory role: Manager` and `Resume this Story from its Story Notes`. Update the Manager address in the ledger.
 
 ## When a Target Branch moves
 
@@ -73,7 +73,7 @@ You cannot clear your own context; the owner can. At a **checkpoint** (no questi
 
 ## Close a Story
 
-After every Story pull request of the Story is merged, ask the owner whether to close the Story. On yes: tell the Manager to finish (it removes its throwaway worktrees), release it, and move its ledger row to `archive.md` with the merge date and the pull request URLs.
+After every Story pull request of the Story is merged, ask the owner whether to close the Story. On yes: tell the Manager to finish (it removes its throwaway worktrees), release it, remove the Story workspace and any Lead Dev workspace still under it (runtime file: *remove Story workspace*), and move its ledger row to `archive.md` with the merge date and the pull request URLs.
 
 ## Story Ledger format
 
