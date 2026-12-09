@@ -34,6 +34,10 @@ _Avoid_: reviewer, tester, checker
 The folder the Orchestrator runs in, holding one or more Repos; the factory keeps one Story Ledger per Workspace. A single-repository project is a Workspace of one Repo whose root is the Repo itself.
 _Avoid_: project, monorepo, root
 
+**Story workspace**:
+The Orca child worktree a Manager runs in, one per Story, in the Story's first Repo; its Lead Devs' workspaces are its children, so Orca's sidebar shows each Slice under its Story. The Manager never commits there.
+_Avoid_: Manager worktree, Story folder
+
 **Repo**:
 One git repository in a Workspace, with its own Target Branch, checks and pull requests.
 _Avoid_: project, service, module
