@@ -94,3 +94,7 @@ in_wiki() {
   esac
   return 1
 }
+
+capture_guard() {
+  [ -z "${PS_WIKI_CAPTURE_RUN:-}" ] || exit 0
+}

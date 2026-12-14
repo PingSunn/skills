@@ -144,8 +144,15 @@ Keeps a personal wiki in the [LLM-wiki pattern](https://gist.github.com/karpathy
 | UserPromptSubmit | Points Claude at `ps-wiki:ingest` or `ps-wiki:log` when you share a link to keep or say "remember this". |
 | PostToolUse | Notes milestones (commit, PR, merge, deploy) for write-back. |
 | Stop | Commits the wiki; hands Claude any milestone not yet written back. |
-| PreCompact | Keeps a "Not yet in the wiki" list through compaction. |
-| SessionEnd | Pushes in the background. |
+| PreCompact | Keeps a "Not yet in the wiki" list through compaction; starts a background Capture. |
+| SessionEnd | Pushes in the background; starts a background Capture. |
+
+Capture runs `claude -p` over the part of the session transcript not yet captured and writes Drafts into the wiki's `inbox/` (see ADR 0003 and 0004). It skips Orca bot sessions, ps-factory Manager and Lead Dev sessions, sessions inside the wiki, and sessions with too few prompts. Environment variables:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PS_WIKI_CAPTURE_MODEL` | `sonnet` | Model the Capture uses. |
+| `PS_WIKI_CAPTURE_MIN_PROMPTS` | `3` | Minimum prompts you typed in the unread part before a Capture runs. |
 
 Skills: `/ps-wiki:setup`, `/ps-wiki:ingest`, `/ps-wiki:query`, `/ps-wiki:lint`, `/ps-wiki:log`, `/ps-wiki:review`, `/ps-wiki:sync`.
 
