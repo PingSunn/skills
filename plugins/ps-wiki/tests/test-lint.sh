@@ -44,7 +44,13 @@ GHT="ghp_$(printf 'a%.0s' $(seq 1 24))"
 SKK="sk-$(printf 'b%.0s' $(seq 1 24))"
 PEM="-----BEGIN RSA PRIVATE KEY-----"
 printf 'password: correcthorsebatterystaple\nauth_token: abcdefghijklmnopqrstuvwxyz\n%s\n%s\n%s\n' "$GHT" "$SKK" "$PEM" > "$W/wiki/concepts/secrets.md"
-printf 'secret: <your-secret-here>\npassword: ${DB_PASSWORD}\napi_key: $API_KEY\ntoken stored in the vault\npassword: stored in vault\n' > "$W/wiki/concepts/pointers.md"
+cat > "$W/wiki/concepts/pointers.md" <<'PTR'
+secret: <your-secret-here>
+password: ${DB_PASSWORD}
+api_key: $API_KEY
+token stored in the vault
+password: stored in vault
+PTR
 printf -- '---\nkind: fact\ntarget: wiki/projects/ok.md\ncreated: %s\n---\nDraft\n' "$oldish" > "$W/inbox/2026-01-01-old00000-1.md"
 rules="$(for i in $(seq 1 41); do printf -- '- rule %s\n' "$i"; done)"
 printf '\n## Agent rules\n\n%s\n' "$rules" >> "$W/wiki/projects/ok.md"
