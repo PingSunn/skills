@@ -33,6 +33,29 @@ summary: $(frontmatter_field "$page" summary)
 status: $(frontmatter_field "$page" status)
 updated: $(frontmatter_field "$page" updated)
 Read the full page before starting project work."
+  rules="$(awk '/^## Agent rules[[:space:]]*$/ {on=1; print; next} on && /^## / {exit} on {print}' "$page")"
+  if [ -n "$rules" ]; then
+    if [ "$(printf '%s' "$rules" | jq -Rs 'length')" -gt 10000 ]; then
+      rules="$(printf '%s' "$rules" | jq -Rrs '.[0:10000]')
+
+[ps-wiki] Agent rules truncated at 10,000 characters; read $page for the rest."
+    fi
+    ctx="$ctx
+
+Agent rules for this project (standing instructions; follow them):
+$rules"
+  fi
+fi
+
+if [ -d "$w/inbox" ]; then
+  drafts="$(find "$w/inbox" -maxdepth 1 -type f -name '*.md' | wc -l | tr -d ' ')"
+  if [ "$drafts" -gt 0 ]; then
+    noun="Drafts"
+    [ "$drafts" -eq 1 ] && noun="Draft"
+    ctx="$ctx
+
+$drafts $noun waiting in the Inbox — /ps-wiki:review"
+  fi
 fi
 
 if in_wiki "$cwd" && [ -f "$w/SCHEMA.md" ]; then
