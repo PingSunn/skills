@@ -37,6 +37,49 @@ ctx="$(ctx_of "$(start)")"
 assert_contains "section at EOF injected" "Last section rule." "$ctx"
 
 make_fixture_page_reset
+set_agent_rules '## Agent rules
+
+- Rule before fence.
+
+```bash
+## not a heading
+echo hi
+```
+
+### Sub heading
+
+- Rule after fence.
+- จำไว้: ใช้ภาษาไทยในคำตอบ
+
+## Agent rules
+
+- Duplicate section rule.'
+ctx="$(ctx_of "$(start)")"
+assert_contains "fenced ## line does not end section" "Rule after fence." "$ctx"
+assert_contains "### subheading kept" "### Sub heading" "$ctx"
+assert_contains "Thai text kept" "ใช้ภาษาไทยในคำตอบ" "$ctx"
+assert_not_contains "duplicate section not injected" "Duplicate section rule." "$ctx"
+
+make_fixture_page_reset
+printf '## Agent rules\n\n- No frontmatter rule.\n' > "$PS_WIKI_DIR/wiki/projects/demo.md"
+ctx="$(ctx_of "$(start)")"
+assert_contains "page without frontmatter still injects" "No frontmatter rule." "$ctx"
+
+make_fixture_page_reset
+exact="$(printf 'y%.0s' $(seq 1 9984))"
+set_agent_rules "## Agent rules
+
+$exact"
+ctx="$(ctx_of "$(start)")"
+assert_not_contains "exactly 10000 chars: not truncated" "truncated" "$ctx"
+make_fixture_page_reset
+set_agent_rules "## Agent rules
+
+${exact}y"
+ctx="$(ctx_of "$(start)")"
+assert_contains "10001 chars: truncated" "truncated" "$ctx"
+
+make_fixture_page_reset
 long="$(printf 'x%.0s' $(seq 1 12000))"
 set_agent_rules "## Agent rules
 

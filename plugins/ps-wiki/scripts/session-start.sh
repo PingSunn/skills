@@ -33,7 +33,7 @@ summary: $(frontmatter_field "$page" summary)
 status: $(frontmatter_field "$page" status)
 updated: $(frontmatter_field "$page" updated)
 Read the full page before starting project work."
-  rules="$(awk '/^## Agent rules[[:space:]]*$/ {on=1; print; next} on && /^## / {exit} on {print}' "$page")"
+  rules="$(awk '/^[[:space:]]*(```|~~~)/ {f=!f; if (on) print; next} !f && !on && /^## Agent rules[[:space:]]*$/ {on=1; print; next} !f && on && /^## / {exit} on {print}' "$page")"
   if [ -n "$rules" ]; then
     if [ "$(printf '%s' "$rules" | jq -Rs 'length')" -gt 10000 ]; then
       rules="$(printf '%s' "$rules" | jq -Rrs '.[0:10000]')
