@@ -15,7 +15,12 @@ min_prompts="${PS_WIKI_CAPTURE_MIN_PROMPTS:-3}"
 max_chars="${PS_WIKI_CAPTURE_MAX_CHARS:-120000}"
 log="$PS_WIKI_STATE/capture.log"
 
-log_line() { printf '%s %s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "${sid:0:8}" "$1" >> "$log"; }
+log_line() {
+  printf '%s %s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "${sid:0:8}" "$1" >> "$log"
+  if [ "$(wc -l < "$log")" -gt 400 ]; then
+    tail -n 200 "$log" > "$log.tmp" && mv "$log.tmp" "$log"
+  fi
+}
 
 case "$sid" in ''|*[!A-Za-z0-9_-]*) exit 0 ;; esac
 [ -f "$transcript" ] || exit 0
@@ -40,10 +45,10 @@ trap 'rm -rf "$tmp"; rmdir "$lock" 2>/dev/null || true' EXIT
 typed_prompts='
   def text: if (.message.content|type) == "string" then .message.content
             else [.message.content[]? | select(.type == "text") | .text] | join("\n") end;
-  select(.type == "user" and (.isMeta != true) and (.isSidechain != true))
+  select(.type == "user" and (.isMeta != true) and (.isCompactSummary != true) and (.isSidechain != true))
   | text
   | select(length > 0)
-  | select(test("^\\s*(<command-|<local-command|<system-reminder|<task-notification|<bash-|Caveat:|\\[Request interrupted)") | not)'
+  | select(test("^\\s*(<command-|<local-command|<system-reminder|<task-notification|<bash-|Caveat:|Stop hook feedback:|\\[Request interrupted)") | not)'
 
 first_prompt="$(jq -r "$typed_prompts"' | @json' "$transcript" 2>/dev/null | head -n 1)"
 if [ -n "$first_prompt" ] && jq -r . <<<"$first_prompt" | grep -Eq '^ps-factory role: (Manager|Lead Dev)'; then
@@ -65,10 +70,10 @@ prompts="$(jq -r "$typed_prompts"' | "x"' "$tmp/unread.jsonl" 2>/dev/null | wc -
 jq -r '
   def text: if (.message.content|type) == "string" then .message.content
             else [.message.content[]? | select(.type == "text") | .text] | join("\n") end;
-  select((.type == "user" or .type == "assistant") and (.isMeta != true) and (.isSidechain != true))
+  select((.type == "user" or .type == "assistant") and (.isMeta != true) and (.isCompactSummary != true) and (.isSidechain != true))
   | (text) as $t
   | select(($t | length) > 0)
-  | select($t | test("^\\s*(<command-|<local-command|<system-reminder|<task-notification|<bash-|Caveat:|\\[Request interrupted)") | not)
+  | select($t | test("^\\s*(<command-|<local-command|<system-reminder|<task-notification|<bash-|Caveat:|Stop hook feedback:|\\[Request interrupted)") | not)
   | (if .type == "user" then "USER: " else "ASSISTANT: " end) + ($t | .[0:4000])
 ' "$tmp/unread.jsonl" > "$tmp/trimmed.txt" 2>/dev/null
 if [ "$(wc -c < "$tmp/trimmed.txt")" -gt "$max_chars" ]; then
@@ -162,6 +167,8 @@ while [ "$i" -lt "$count" ]; do
   } > "$tmp/draft.md"
   if ( set -o noclobber; cat "$tmp/draft.md" > "$file" ) 2>/dev/null; then
     written=$((written + 1))
+  else
+    dropped=$((dropped + 1))
   fi
 done
 

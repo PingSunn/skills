@@ -147,7 +147,7 @@ Keeps a personal wiki in the [LLM-wiki pattern](https://gist.github.com/karpathy
 | PreCompact | Keeps a "Not yet in the wiki" list through compaction; starts a background Capture. |
 | SessionEnd | Pushes in the background; starts a background Capture. |
 
-Capture runs `claude -p` over the part of the session transcript not yet captured and writes Drafts into the wiki's `inbox/` (see ADR 0003 and 0004). It skips Orca bot sessions, ps-factory Manager and Lead Dev sessions, sessions inside the wiki, and runs with too few prompts. Environment variables:
+Capture runs `claude -p` over the part of the session transcript not yet captured and writes Drafts into the wiki's `inbox/` (see ADR 0003 and 0004). It skips Orca bot sessions, ps-factory Manager and Lead Dev sessions, sessions inside the wiki, and sessions with too few prompts. Environment variables:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

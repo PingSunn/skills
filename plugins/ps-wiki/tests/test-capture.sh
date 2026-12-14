@@ -184,6 +184,20 @@ capture
 skip_case "non-typed entries do not count as prompts"
 
 reset
+{
+  user_line one; user_line two
+  jq -nc '{type:"user",isCompactSummary:true,message:{role:"user",content:"This session is being continued from a summary"}}'
+  user_line "Stop hook feedback: [ps-wiki] milestone"
+} > "$TR"
+capture
+skip_case "compact summary and Stop hook feedback do not count as prompts"
+
+reset
+for i in $(seq 1 450); do printf 'line %s\n' "$i" >> "$PS_WIKI_STATE/capture.log"; done
+capture
+assert_eq "capture.log is capped" "yes" "$([ "$(wc -l < "$PS_WIKI_STATE/capture.log")" -le 400 ] && echo yes || echo no)"
+
+reset
 PS_WIKI_CAPTURE_MIN_PROMPTS=2 capture
 assert_eq "min prompts env lowers threshold" "1" "$(inbox_count)"
 reset
