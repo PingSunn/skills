@@ -7,7 +7,11 @@ description: Answer a question from the user's ps-wiki (second brain) with citat
 
 The wiki lives at `$PS_WIKI_DIR` (default `~/ps-wiki`). Resolve it with `echo "${PS_WIKI_DIR:-$HOME/ps-wiki}"`.
 
-1. Start from `<wiki>/index.md`, then read the pages it points to. Use `grep -ril` over `<wiki>/wiki` when the index is not enough.
+1. Search with `rg` first, over `<wiki>/wiki/` (use `grep -rniE` only if `rg` is missing):
+   - `rg -n '^(summary:|#+ )' <wiki>/wiki` for summaries and headings that match the question's keywords, then
+   - `rg -n -i '<keyword>' <wiki>/wiki` for content matches, with filenames.
+   Read `<wiki>/index.md` only when the search finds nothing. Read whole pages only for the hits.
+   Skip pages and facts marked `status: superseded` unless the user asks about history; if you use one, say it is superseded and link its `superseded_by` page.
 2. Answer with links to the pages you used, in the link style `SCHEMA.md` sets.
 3. Say plainly when the wiki has nothing on it; do not fill the gap from memory as if it came from the wiki.
 4. If the answer needed real synthesis across several pages, offer to file it under `wiki/syntheses/`. Create it only on a yes, then update `index.md` and `log.md`.
