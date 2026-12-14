@@ -3,6 +3,7 @@ set -u
 
 here="$(dirname "${BASH_SOURCE[0]}")"
 . "$here/lib.sh"
+capture_guard
 
 input="$(cat 2>/dev/null || true)"
 sid="$(session_key "$(json_field .session_id "$input")")"

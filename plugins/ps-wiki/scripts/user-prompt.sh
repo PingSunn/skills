@@ -2,6 +2,7 @@
 set -u
 
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+capture_guard
 
 input="$(cat 2>/dev/null || true)"
 prompt="$(json_field .prompt "$input")"
