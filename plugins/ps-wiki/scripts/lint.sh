@@ -121,14 +121,24 @@ secrets = [
     ("Slack token", r"\bxox[abprs]-[A-Za-z0-9-]{10,}"),
     ("private key block", r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     ("bearer token", r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{20,}"),
-    ("credential assignment", r"(?i)\b(password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)\b[\"']?\s*[:=]\s*[\"']?(?=[A-Za-z0-9_./+=!@#%^&*-]*[0-9])[A-Za-z0-9_./+=!@#%^&*-]{8,}"),
     ("URL with password", r"://[^/\s:@]+:[^/\s:@]{3,}@"),
 ]
+cred = re.compile(r"(?i)\b(password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)\b[\"']?\s*[:=]\s*[\"']?([^\s\"']+)")
+stop = {"required", "optional", "none", "null", "changeme", "example", "placeholder", "redacted", "see", "stored", "lives", "in", "set", "true", "false"}
+
+def credential_value(v):
+    v = v.strip("`,.;)")
+    if not v or v.lower() in stop or re.match(r"^(<|\$|x{3,}|\*{3,})", v, re.I):
+        return False
+    return len(v) >= 12 or (len(v) >= 8 and re.search(r"\d", v) is not None)
+
 for p in wiki_pages + sources + md_files("inbox"):
     for n, l in enumerate(lines_of(p), 1):
-        for label, rx in secrets:
-            if re.search(rx, l):
-                add("secret-looking patterns", f"{rel(p)}:{n}", label)
+        hit = next((label for label, rx in secrets if re.search(rx, l)), None)
+        if hit is None and any(credential_value(m.group(2)) for m in cred.finditer(l)):
+            hit = "credential assignment"
+        if hit:
+            add("secret-looking patterns", f"{rel(p)}:{n}", hit)
 
 for p in md_files("inbox"):
     fm = frontmatter(p) or {}
