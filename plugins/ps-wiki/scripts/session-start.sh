@@ -19,11 +19,19 @@ fi
 w="$PS_WIKI_DIR"
 ctx="[ps-wiki] The user keeps an LLM-maintained wiki (their second brain) at $w, synced to git by the ps-wiki plugin. It is the source of truth for their defaults, project context, decisions and lessons. Its rules live in $w/SCHEMA.md; read that before writing to the wiki.
 - READ: when this session concerns one of the user's projects, read its page first: $w/wiki/projects/<name>.md, or $w/wiki/projects/<group>/<name>.md when projects are grouped in subfolders. Before scaffolding a NEW project, or whenever a stack or tooling choice matters, read $w/wiki/preferences.md and confirm the defaults with the user before applying them.
-- WRITE-BACK: after significant work (feature done, decision made, milestone, deploy, lesson) use the ps-wiki:log skill: update the project page and append $w/log.md. Small updates go in silently. Ask before creating new pages or editing preferences.md.
+- GLOBAL AGENT RULES: $w/wiki/agent-rules.md holds standing instructions for every session; ~/.claude/CLAUDE.md imports it. When the user asks to remember a rule for all projects, add it there.
+- WRITE-BACK: after significant work (feature done, decision made, milestone, deploy, lesson) use the ps-wiki:log skill: update the project page and append $w/log.md. Small updates go in silently. Ask before creating new pages, or editing preferences.md or agent-rules.md unless the user asked for that change.
 - INGEST: when the user gives an article, URL or document to remember, use the ps-wiki:ingest skill.
 - QUESTIONS the wiki may answer: use the ps-wiki:query skill.
 - Never git commit or push in $w yourself; the plugin does it. If the user's request conflicts with the wiki, the request wins for that task.
 - Start from $w/index.md to see what exists."
+
+rules="$(rules_page)"
+if [ -f "$rules" ] && ! rules_imported; then
+  ctx="$ctx
+
+WARNING: ~/.claude/CLAUDE.md does not import the Global agent rules ($(rules_import_line)). Read $rules now and follow it for this session. Tell the user once that \`setup.sh rules\` fixes the import."
+fi
 
 if page="$(project_page_for "$cwd")"; then
   name="$(basename "$page" .md)"
