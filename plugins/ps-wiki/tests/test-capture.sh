@@ -261,12 +261,14 @@ assert_eq "spawner skips bot cwd, guard, in-wiki and missing transcript" "no" "$
 
 rm -f "$PS_WIKI_STATE/spawned"
 sed -i.bak 's/^sleep 2$/sleep 0/' "$SPY/capture-run.sh"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$SPY/sync.sh"
 touch "$PS_WIKI_STATE/pending-$SID"
 start=$SECONDS
-run_hook session-end.sh "$(hook_json "$FIXTURE_CWD")" >/dev/null
+printf '%s' "$(hook_json "$FIXTURE_CWD")" | bash "$SPY/session-end.sh" >/dev/null
 assert_eq "session-end spawns Capture quickly" "yes" "$([ $((SECONDS - start)) -lt 3 ] && echo yes || echo no)"
 assert_eq "session-end keeps pending cleanup" "no" "$([ -f "$PS_WIKI_STATE/pending-$SID" ] && echo yes || echo no)"
-out="$(run_hook pre-compact.sh "$(hook_json "$FIXTURE_CWD")")"
+for _ in 1 2 3 4 5 6 7 8 9 10; do [ -f "$PS_WIKI_STATE/spawned" ] && break; sleep 0.5; done
+out="$(hook_json "$FIXTURE_CWD" | bash "$SPY/pre-compact.sh")"
 assert_contains "pre-compact keeps its instructions" "Not yet in the wiki" "$out"
 
 finish

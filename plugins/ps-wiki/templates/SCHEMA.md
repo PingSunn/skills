@@ -83,6 +83,8 @@ SessionStart tells the owner how many Drafts wait. Promote them with `/ps-wiki:r
 
 Do not delete a fact or page that is no longer true. Mark it `status: superseded` in its frontmatter and add `superseded_by: <relative link to the replacement>`; keep the page and mention it in the log entry.
 
+A single fact inside a page is superseded by striking it through and adding a note on the same line: `~~old fact~~ (superseded YYYY-MM-DD by [new fact](relative-link))`. Keep the struck text; link to the page or section that holds the replacement.
+
 ## Operations
 
 - **Ingest:** save the raw copy to `sources/` (`status: unprocessed`), update or create the wiki pages it touches with links both ways, set `status: ingested`, update `index.md`, append `log.md`.

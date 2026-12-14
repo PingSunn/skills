@@ -2,6 +2,8 @@
 # Usage: capture-run.sh <session_id> <transcript_path> <cwd>
 set -u
 
+[ -d "${HOME:-}" ] && [ -d "${PS_WIKI_DIR:-$HOME/ps-wiki}" ] || exit 0
+
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$here/lib.sh"
 capture_guard

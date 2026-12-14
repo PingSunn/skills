@@ -24,7 +24,7 @@ One candidate change to the Wiki proposed by a Capture: its kind, its target Pag
 _Avoid_: candidate, memory
 
 **Draft kind**:
-One of decision, lesson, project update, fact, agent rule.
+One of decision, lesson, project update, fact, agent rule. In a Draft's `kind` and in Capture they are written `decision`, `lesson`, `project-update`, `fact`, `agent-rule`.
 
 **Inbox**:
 The `inbox/` folder of the Wiki that holds Drafts waiting for Review.
