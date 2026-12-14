@@ -12,6 +12,7 @@ Pick what the work is:
 - **Project update** (feature done, milestone, deploy, status change): update the project page, `wiki/projects/<name>.md` or `wiki/projects/<group>/<name>.md`, (status, what changed, decisions) and bump `updated`.
 - **Decision** worth keeping beyond one project: a `wiki/decisions/` page.
 - **Lesson** (a mistake and its fix or rule): a `wiki/lessons/` page, short: what went wrong, the rule next time, why it happened.
+- **Standing instruction** for one project ("always/never do X here"): a bullet in the `## Agent rules` section of its project page; create the section if missing. Keep it short.
 - **Fact or preference** the user asked to remember: the page it belongs on. Never edit `wiki/preferences.md` without the user's explicit OK.
 
 Then append one entry to `<wiki>/log.md` (newest at the bottom, never rewrite old entries) and add any new page to `index.md`.

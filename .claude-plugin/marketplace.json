@@ -20,7 +20,7 @@
     {
       "name": "ps-wiki",
       "source": "./plugins/ps-wiki",
-      "description": "Keep an LLM-maintained personal wiki (second brain) in git: context and milestone hooks, ingest/query/lint/log skills, automatic git sync."
+      "description": "Keep an LLM-maintained personal wiki (second brain) in git: hooks load context and catch milestones, Capture drafts memories into an Inbox you Review, skills ingest, query, lint and log, and the wiki syncs to git on its own."
     },
     {
       "name": "ps-linear",

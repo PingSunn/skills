@@ -140,11 +140,24 @@ Keeps a personal wiki in the [LLM-wiki pattern](https://gist.github.com/karpathy
 
 | Hook | What it does |
 | --- | --- |
-| SessionStart | Pulls, then adds the wiki rules, the current project's page summary and any sync error to the context. |
+| SessionStart | Pulls, then adds the wiki rules, the current project's page summary and its `## Agent rules`, the number of Drafts waiting in the Inbox, and any sync error to the context. |
 | UserPromptSubmit | Points Claude at `ps-wiki:ingest` or `ps-wiki:log` when you share a link to keep or say "remember this". |
 | PostToolUse | Notes milestones (commit, PR, merge, deploy) for write-back. |
 | Stop | Commits the wiki; hands Claude any milestone not yet written back. |
-| PreCompact | Keeps a "Not yet in the wiki" list through compaction. |
-| SessionEnd | Pushes in the background. |
+| PreCompact | Keeps a "Not yet in the wiki" list through compaction; starts a background Capture. |
+| SessionEnd | Pushes in the background; starts a background Capture. |
 
-Skills: `/ps-wiki:setup`, `/ps-wiki:ingest`, `/ps-wiki:query`, `/ps-wiki:lint`, `/ps-wiki:log`, `/ps-wiki:sync`. Decisions are in [plugins/ps-wiki/docs/adr](plugins/ps-wiki/docs/adr).
+Capture runs `claude -p` over the part of the session transcript not yet captured and writes Drafts into the wiki's `inbox/` (see ADR 0003 and 0004). It skips Orca bot sessions, ps-factory Manager and Lead Dev sessions, sessions inside the wiki, and sessions with too few prompts. Environment variables:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PS_WIKI_CAPTURE_MODEL` | `sonnet` | Model the Capture uses. |
+| `PS_WIKI_CAPTURE_MIN_PROMPTS` | `3` | Minimum prompts you typed in the unread part before a Capture runs. |
+
+Skills: `/ps-wiki:setup`, `/ps-wiki:ingest`, `/ps-wiki:query`, `/ps-wiki:lint`, `/ps-wiki:log`, `/ps-wiki:review`, `/ps-wiki:sync`.
+
+Drafts proposed from sessions wait in the wiki's `inbox/` and never change a page by themselves. `/ps-wiki:review` goes through them one by one (approve, edit or reject) and Promotes the approved ones into their pages. `scripts/lint.sh` reports wiki health (broken links, pages missing from `index.md`, missing frontmatter keys, stale active projects, near-duplicate names, secret-looking patterns, old Drafts, long Agent rules); it only reports, and `--strict` exits non-zero when it finds anything. `/ps-wiki:lint` runs it and adds the judgement checks.
+
+The wiki replaces Claude Code's auto-memory. The plugin does not change your settings: set `autoMemoryEnabled` to `false` yourself.
+
+Decisions are in [plugins/ps-wiki/docs/adr](plugins/ps-wiki/docs/adr).

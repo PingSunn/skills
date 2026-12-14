@@ -15,6 +15,7 @@ This repo is a personal second brain: an **LLM-maintained wiki** ([LLM-wiki patt
 ├── SCHEMA.md          # this schema
 ├── index.md           # catalog of every page — update on every create/ingest
 ├── log.md             # append-only chronicle of operations
+├── inbox/             # Drafts waiting for Review (written by Capture)
 ├── sources/           # immutable raw sources: YYYY-MM-DD-slug.md
 └── wiki/
     ├── preferences.md # the owner's stack/tooling defaults
@@ -52,6 +53,37 @@ tags: []
 | `source` | `url`, `author`, `published`, `status: unprocessed \| ingested`, `ingested` (date) |
 | `decision` | `project` (relative link or `none`), `date` |
 | `lesson` | `project` (relative link or `none`), `date`, `severity: minor \| moderate \| major` |
+
+## Agent rules
+
+A project page may carry a `## Agent rules` section: standing instructions for how agents work on that project (commands to run, things never to do, conventions). SessionStart loads the whole section into every session in that project, up to 10,000 characters. Keep it short, under 40 lines, one rule per bullet, and put anything longer in a normal section of the page.
+
+## Inbox and Drafts
+
+`inbox/` holds Drafts: candidate changes to the wiki proposed by a Capture. A Draft never changes a Page by itself; Review promotes it into its target Page and removes it from `inbox/`.
+
+File: `inbox/YYYY-MM-DD-<sid8>-<n>.md` (`<sid8>` is the first 8 characters of the session id, `<n>` a counter within that session).
+
+```markdown
+---
+kind: decision | lesson | project-update | fact | agent-rule
+target: wiki/projects/example.md
+session: <session id>
+created: YYYY-MM-DD
+---
+
+<the proposed text, ready to paste into the target page>
+
+> evidence: "<short quote from the session>"
+```
+
+SessionStart tells the owner how many Drafts wait. Promote them with `/ps-wiki:review`.
+
+## Supersede
+
+Do not delete a fact or page that is no longer true. Mark it `status: superseded` in its frontmatter and add `superseded_by: <relative link to the replacement>`; keep the page and mention it in the log entry.
+
+A single fact inside a page is superseded by striking it through and adding a note on the same line: `~~old fact~~ (superseded YYYY-MM-DD by [new fact](relative-link))`. Keep the struck text; link to the page or section that holds the replacement.
 
 ## Operations
 
