@@ -136,11 +136,11 @@ Not published here; install them from their authors.
 Keeps a personal wiki in the [LLM-wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) in a git repo, and makes Claude use it without being reminded.
 
 1. `/plugin install ps-wiki@pingsunn-skills`
-2. Run `/ps-wiki:setup` on each machine. It finds the wiki (`~/ps-wiki`, or `PS_WIKI_DIR`), clones your wiki repo or scaffolds a new one, offers to convert an Obsidian vault's `[[wikilinks]]`, sets the path and permissions in `~/.claude/settings.json` with your OK, installs the background sync job on macOS, and checks everything. Run it again any time; it only fixes what is missing.
+2. Run `/ps-wiki:setup` on each machine. It finds the wiki (`~/ps-wiki`, or `PS_WIKI_DIR`), clones your wiki repo or scaffolds a new one, offers to convert an Obsidian vault's `[[wikilinks]]`, sets the path and permissions in `~/.claude/settings.json` with your OK, installs the background sync job on macOS, adds the Global agent rules import (`@~/ps-wiki/wiki/agent-rules.md`) to `~/.claude/CLAUDE.md`, and checks everything. Run it again any time; it only fixes what is missing.
 
 | Hook | What it does |
 | --- | --- |
-| SessionStart | Pulls, then adds the wiki rules, the current project's page summary and its `## Agent rules`, the number of Drafts waiting in the Inbox, and any sync error to the context. |
+| SessionStart | Pulls, then adds the wiki rules, the current project's page summary and its `## Agent rules`, the number of Drafts waiting in the Inbox, and any sync error to the context. Global agent rules (`wiki/agent-rules.md`) come in through the `~/.claude/CLAUDE.md` import instead (no 10,000-character hook cap); the hook warns when that import is missing. |
 | UserPromptSubmit | Points Claude at `ps-wiki:ingest` or `ps-wiki:log` when you share a link to keep or say "remember this". |
 | PostToolUse | Notes milestones (commit, PR, merge, deploy) for write-back. |
 | Stop | Commits the wiki; hands Claude any milestone not yet written back. |

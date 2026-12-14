@@ -7,6 +7,21 @@ export GIT_TERMINAL_PROMPT=0
 
 mkdir -p "$PS_WIKI_STATE" 2>/dev/null || true
 
+rules_page() {
+  printf '%s/wiki/agent-rules.md' "$PS_WIKI_DIR"
+}
+
+rules_import_line() {
+  local p
+  p="$(rules_page)"
+  case "$p" in "$HOME"/*) p="~/${p#"$HOME"/}" ;; esac
+  printf '@%s' "$p"
+}
+
+rules_imported() {
+  grep -qxF "$(rules_import_line)" "$HOME/.claude/CLAUDE.md" 2>/dev/null
+}
+
 wiki_ready() {
   [ -d "$PS_WIKI_DIR/.git" ]
 }

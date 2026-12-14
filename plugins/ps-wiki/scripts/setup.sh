@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: setup.sh check | remote | clone [git-url] | scaffold | launchd
+# Usage: setup.sh check | remote | clone [git-url] | scaffold | rules | launchd
 set -u
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -77,6 +77,14 @@ do_check() {
     report skip launchd "not macOS; schedule sync.sh push with cron or systemd"
   fi
 
+  if [ ! -f "$(rules_page)" ]; then
+    report warn rules "$(rules_page) does not exist (setup.sh scaffold adds it)"
+  elif rules_imported; then
+    report ok rules "~/.claude/CLAUDE.md imports $(rules_import_line)"
+  else
+    report fail rules "~/.claude/CLAUDE.md does not import $(rules_import_line) (setup.sh rules)"
+  fi
+
   if err="$(sync_error_get)"; then report warn last-sync "$err"; else report ok last-sync "no recorded error"; fi
 
   local out
@@ -126,6 +134,20 @@ do_clone() {
   echo "cloned $url into $w"
 }
 
+do_rules() {
+  local f="$HOME/.claude/CLAUDE.md" line
+  line="$(rules_import_line)"
+  case "$line" in "@~/"*) ;; *) echo "warning: $(rules_page) is outside \$HOME; Claude Code may not load the import" >&2 ;; esac
+  [ -f "$(rules_page)" ] || echo "warning: $(rules_page) does not exist yet (setup.sh scaffold adds it)" >&2
+  if rules_imported; then
+    echo "$f already imports $line"
+    return 0
+  fi
+  mkdir -p "$(dirname "$f")"
+  if [ -s "$f" ]; then printf '\n%s\n' "$line" >> "$f"; else printf '%s\n' "$line" > "$f"; fi
+  echo "added $line to $f"
+}
+
 do_scaffold() {
   mkdir -p "$w"
   [ -d "$w/.git" ] || git -C "$w" init -q -b main
@@ -135,6 +157,7 @@ do_scaffold() {
     [ -n "$(ls -A "$w/$d" 2>/dev/null)" ] || : > "$w/$d/.gitkeep"
   done
   if [ ! -f "$w/SCHEMA.md" ]; then cp "$root/templates/SCHEMA.md" "$w/SCHEMA.md"; created="$created SCHEMA.md"; fi
+  if [ ! -f "$w/wiki/agent-rules.md" ]; then sed "s/YYYY-MM-DD/$(date +%F)/g" "$root/templates/agent-rules.md" > "$w/wiki/agent-rules.md"; created="$created wiki/agent-rules.md"; fi
   if [ ! -f "$w/index.md" ]; then
     printf '# Index\n\nCatalog of every page, one line each. Rules: [SCHEMA.md](SCHEMA.md).\n\n## Projects\n\n## Concepts\n\n## People\n\n## Decisions\n\n## Lessons\n\n## Syntheses\n\n## Sources\n' > "$w/index.md"
     created="$created index.md"
@@ -156,6 +179,7 @@ case "$cmd" in
   remote) do_remote || { echo "no wiki repo found" >&2; exit 3; } ;;
   clone) do_clone "${2:-}" ;;
   scaffold) do_scaffold ;;
+  rules) do_rules ;;
   launchd) bash "$here/install-launchd.sh" install "${2:-900}" ;;
-  *) echo "usage: setup.sh check | remote | clone [git-url] | scaffold | launchd [seconds]" >&2; exit 2 ;;
+  *) echo "usage: setup.sh check | remote | clone [git-url] | scaffold | rules | launchd [seconds]" >&2; exit 2 ;;
 esac

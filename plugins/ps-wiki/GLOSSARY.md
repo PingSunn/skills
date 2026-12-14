@@ -11,9 +11,17 @@ _Avoid_: brain, vault, auto-memory
 **Page**:
 One markdown file under `wiki/` with schema frontmatter.
 
-**Agent rules**:
+**Global agent rules**:
+The Wiki page `wiki/agent-rules.md`: standing instructions every agent follows in every session and project, without asking first.
+_Avoid_: global CLAUDE.md, preferences
+
+**Project agent rules**:
 The `## Agent rules` section of a project page: standing instructions for how agents work on that project, loaded into every session in that project.
 _Avoid_: feedback memory, working agreements
+
+**Preferences**:
+The Wiki page `wiki/preferences.md`: defaults (stack, tooling) an agent proposes and confirms with Ping before applying.
+_Avoid_: rules
 
 **Capture**:
 A background pass over the unread part of a session transcript that turns durable facts into Drafts.
