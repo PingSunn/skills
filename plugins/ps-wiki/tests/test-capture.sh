@@ -232,6 +232,13 @@ PS_WIKI_CAPTURE_RUN=1 run_hook stop.sh '{"session_id":"s"}' >/dev/null
 assert_contains "guarded Stop does not commit" "dirty.md" "$(git -C "$PS_WIKI_DIR" status --porcelain)"
 rm -f "$PS_WIKI_DIR/dirty.md"
 
+reset
+PS_WIKI_DIR="$SANDBOX/gone-wiki" capture
+assert_eq "missing PS_WIKI_DIR: no claude call" "0" "$(calls)"
+(unset PS_WIKI_DIR; HOME="$SANDBOX/gone-home" capture)
+assert_eq "missing HOME: no claude call" "0" "$(calls)"
+assert_eq "missing HOME: no state dir recreated" "no" "$([ -e "$SANDBOX/gone-home" ] && echo yes || echo no)"
+
 SPY="$SANDBOX/spyscripts"
 mkdir -p "$SPY"
 cp "$SCRIPTS"/*.sh "$SPY/"

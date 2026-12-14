@@ -8,6 +8,7 @@ T_PASS=0
 T_FAIL=0
 
 sandbox_cleanup() {
+  [ -n "${SANDBOX:-}" ] || return 0
   pkill -f "$SANDBOX" 2>/dev/null || true
   rm -rf "$SANDBOX"
 }
