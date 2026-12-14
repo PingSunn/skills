@@ -50,14 +50,19 @@ Update the ledger row and any tracker cards (below) first, then act on the Repor
 
 ## Tracker cards
 
-When a Story has tracker cards, you keep them current; the team reads the cards, not the ledger. Do it in the same step as the ledger update:
+When a Story has tracker cards, you keep their status current; the team reads the cards, not the ledger. Do it in the same step as the ledger update:
 
-- Manager started: move each card to the tracker's in-progress status and comment that work started, with the Story Branches.
-- A Slice merges, an owner decision changes the scope or rules, or the Story is blocked: one short comment saying what changed and what is next.
-- `story-ready`: move the cards to the in-review status and comment with the Story pull request URL.
+- Manager started: move each card to the tracker's in-progress status.
+- `story-ready`: move the cards to the in-review status.
 - Story pull request merged: move the cards to done.
 
-Write card comments in the language the card is written in. Keep them to a few lines; detail stays in the Story Notes. Use the tracker named in the project's agent docs (e.g. `docs/agents/issue-tracker.md`).
+Moving a card needs no comment. Comment only when someone outside the factory must act:
+
+- the team or the owner must decide something: ask it in the comment;
+- the Story is blocked on someone outside the factory: say what would unblock it;
+- the change is where a tester can check it (merged and deployed to the environment they test): say what to retest.
+
+No comment for steps (Manager started, Slice merged, pull request opened, `story-ready`). Write card comments in the language the card is written in, a few lines; detail stays in the Story Notes. The owner's global agent rules (e.g. a signature line) apply on top. Use the tracker named in the project's agent docs (e.g. `docs/agents/issue-tracker.md`).
 
 ## Refresh a Manager
 
