@@ -7,6 +7,12 @@ SCRIPTS="$PLUGIN_ROOT/scripts"
 T_PASS=0
 T_FAIL=0
 
+sandbox_cleanup() {
+  [ -n "${SANDBOX:-}" ] || return 0
+  pkill -f "$SANDBOX" 2>/dev/null || true
+  rm -rf "$SANDBOX"
+}
+
 test_sandbox() {
   SANDBOX="$(mktemp -d "${TMPDIR:-/tmp}/ps-wiki-test.XXXXXX")"
   export HOME="$SANDBOX/home"
@@ -14,7 +20,7 @@ test_sandbox() {
   export PS_WIKI_STATE="$SANDBOX/state"
   export GIT_CONFIG_NOSYSTEM=1
   mkdir -p "$HOME" "$PS_WIKI_STATE"
-  trap 'rm -rf "$SANDBOX"' EXIT
+  trap 'sandbox_cleanup' EXIT
 }
 
 make_fixture() {

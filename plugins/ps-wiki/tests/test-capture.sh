@@ -232,6 +232,13 @@ PS_WIKI_CAPTURE_RUN=1 run_hook stop.sh '{"session_id":"s"}' >/dev/null
 assert_contains "guarded Stop does not commit" "dirty.md" "$(git -C "$PS_WIKI_DIR" status --porcelain)"
 rm -f "$PS_WIKI_DIR/dirty.md"
 
+reset
+PS_WIKI_DIR="$SANDBOX/gone-wiki" capture
+assert_eq "missing PS_WIKI_DIR: no claude call" "0" "$(calls)"
+(unset PS_WIKI_DIR; HOME="$SANDBOX/gone-home" capture)
+assert_eq "missing HOME: no claude call" "0" "$(calls)"
+assert_eq "missing HOME: no state dir recreated" "no" "$([ -e "$SANDBOX/gone-home" ] && echo yes || echo no)"
+
 SPY="$SANDBOX/spyscripts"
 mkdir -p "$SPY"
 cp "$SCRIPTS"/*.sh "$SPY/"
@@ -261,12 +268,14 @@ assert_eq "spawner skips bot cwd, guard, in-wiki and missing transcript" "no" "$
 
 rm -f "$PS_WIKI_STATE/spawned"
 sed -i.bak 's/^sleep 2$/sleep 0/' "$SPY/capture-run.sh"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$SPY/sync.sh"
 touch "$PS_WIKI_STATE/pending-$SID"
 start=$SECONDS
-run_hook session-end.sh "$(hook_json "$FIXTURE_CWD")" >/dev/null
+printf '%s' "$(hook_json "$FIXTURE_CWD")" | bash "$SPY/session-end.sh" >/dev/null
 assert_eq "session-end spawns Capture quickly" "yes" "$([ $((SECONDS - start)) -lt 3 ] && echo yes || echo no)"
 assert_eq "session-end keeps pending cleanup" "no" "$([ -f "$PS_WIKI_STATE/pending-$SID" ] && echo yes || echo no)"
-out="$(run_hook pre-compact.sh "$(hook_json "$FIXTURE_CWD")")"
+for _ in 1 2 3 4 5 6 7 8 9 10; do [ -f "$PS_WIKI_STATE/spawned" ] && break; sleep 0.5; done
+out="$(hook_json "$FIXTURE_CWD" | bash "$SPY/pre-compact.sh")"
 assert_contains "pre-compact keeps its instructions" "Not yet in the wiki" "$out"
 
 finish
