@@ -9,7 +9,7 @@ The wiki lives at `$PS_WIKI_DIR` (default `~/ps-wiki`). Resolve it with `echo "$
 
 Read `<wiki>/SCHEMA.md` first; the checks follow its rules.
 
-1. Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/lint.sh"` and show its report, grouped by check with file paths. It covers broken links, pages missing from `index.md`, frontmatter missing required keys, stale active projects (90 days), near-duplicate page names, secret-looking patterns, Drafts older than 14 days and `## Agent rules` sections over 40 lines. It only reports and never prints a secret value.
+1. Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/lint.sh"` and show its report, grouped by check with file paths. It covers broken links, pages missing from `index.md`, frontmatter missing required keys, stale active projects (90 days), near-duplicate page names, secret-looking patterns, Drafts older than 14 days and `## Agent rules` sections over 40 lines. It only reports, never prints a secret value, and exits 2 when the wiki directory does not exist (`--strict` makes findings exit 1).
 2. Add the judgement checks the script cannot do:
    - **Sources:** any `status: unprocessed` source that no page links to (stuck, not just recent).
    - **Staleness:** `updated` older than the newest `log.md` entry that names the page.

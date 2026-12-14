@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: lint.sh [--strict] [wiki-dir]
+# Usage: lint.sh [--strict] [wiki-dir]   (exit 2 when the wiki dir does not exist)
 set -u
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$here/lib.sh"
@@ -80,7 +80,7 @@ for p in wiki_pages:
 
 common = ["type", "summary", "created", "updated"]
 extra = {
-    "project": ["status", "repo"],
+    "project": ["status"],
     "source": ["status"],
     "decision": ["project", "date"],
     "lesson": ["project", "date", "severity"],
@@ -108,8 +108,10 @@ def norm(name):
 groups = {}
 for p in wiki_pages:
     groups.setdefault(norm(os.path.basename(p)), []).append(rel(p))
+def project_group(paths):
+    return all(x.startswith("wiki/projects/") for x in paths)
 for g in groups.values():
-    if len(g) > 1:
+    if len(g) > 1 and not project_group(g):
         add("near-duplicate page names", g[0], "also: " + ", ".join(g[1:]))
 
 secrets = [
@@ -119,7 +121,7 @@ secrets = [
     ("Slack token", r"\bxox[abprs]-[A-Za-z0-9-]{10,}"),
     ("private key block", r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     ("bearer token", r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{20,}"),
-    ("credential assignment", r"(?i)\b(password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)\b[\"']?\s*[:=]\s*[\"']?[^\s\"'<>$`{(]{8,}"),
+    ("credential assignment", r"(?i)\b(password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)\b[\"']?\s*[:=]\s*[\"']?(?=[A-Za-z0-9_./+=!@#%^&*-]*[0-9])[A-Za-z0-9_./+=!@#%^&*-]{8,}"),
     ("URL with password", r"://[^/\s:@]+:[^/\s:@]{3,}@"),
 ]
 for p in wiki_pages + sources + md_files("inbox"):
@@ -131,16 +133,26 @@ for p in wiki_pages + sources + md_files("inbox"):
 for p in md_files("inbox"):
     fm = frontmatter(p) or {}
     c = parse_date(fm.get("created", ""))
-    if c and (today - c).days > 14:
+    if c is None:
+        add("old Drafts in inbox", rel(p), "malformed Draft: no frontmatter or no valid created")
+    elif (today - c).days > 14:
         add("old Drafts in inbox", rel(p), f"created {c} ({(today - c).days} days ago)")
 
 for p in wiki_pages:
-    ls = lines_of(p)
-    start = next((i for i, l in enumerate(ls) if re.match(r"^##\s+Agent rules\s*$", l)), None)
-    if start is None:
+    fence = re.compile(r"^\s*(```|~~~)")
+    body, fenced, on = [], False, False
+    for l in lines_of(p):
+        if fence.match(l):
+            fenced = not fenced
+        elif not fenced and not on and re.match(r"^## Agent rules\s*$", l):
+            on = True
+            continue
+        elif not fenced and on and l.startswith("## "):
+            break
+        if on:
+            body.append(l)
+    if not on:
         continue
-    end = next((i for i in range(start + 1, len(ls)) if re.match(r"^##\s", ls[i])), len(ls))
-    body = ls[start + 1:end]
     while body and not body[-1].strip():
         body.pop()
     while body and not body[0].strip():

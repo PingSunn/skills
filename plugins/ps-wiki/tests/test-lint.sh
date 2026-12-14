@@ -45,6 +45,14 @@ rules="$(for i in $(seq 1 41); do printf -- '- rule %s\n' "$i"; done)"
 printf '\n## Agent rules\n\n%s\n' "$rules" >> "$W/wiki/projects/ok.md"
 printf '[s](wiki/projects/stale.md)\n[nk](wiki/lessons/needs-keys.md)\n[bf](wiki/concepts/bad-fm.md)\n[m1](wiki/concepts/my-note.md)\n[m2](wiki/concepts/my-notes.md)\n' >> "$W/index.md"
 
+page wiki/projects/fenced.md project "$today" $'status: active\n'
+{ printf '\n## Agent rules\n\n- a\n```\n## not heading\n'; for i in $(seq 1 45); do printf 'line %s\n' "$i"; done; printf '```\n- b\n\n## Other\n'; } >> "$W/wiki/projects/fenced.md"
+page wiki/concepts/prose.md concept "$today" ""
+printf 'password: required\nsecret = optional\n' >> "$W/wiki/concepts/prose.md"
+page wiki/projects/a/web.md project "$today" $'status: active\n'
+page wiki/projects/b/web.md project "$today" $'status: active\n'
+printf 'no frontmatter\n' > "$W/inbox/2026-01-01-nofm0000-1.md"
+
 out="$(bash "$SCRIPTS/lint.sh")"; rc=$?
 assert_eq "findings without --strict exit 0" "0" "$rc"
 assert_contains "broken link" "wiki/concepts/fine.md:" "$out"
@@ -61,6 +69,12 @@ assert_not_contains "recent Draft not flagged" "abcd1234" "$out"
 assert_contains "Agent rules too long" "wiki/projects/ok.md  41 lines" "$out"
 assert_not_contains "secret value not printed (AWS)" "$SECRET" "$out"
 assert_not_contains "secret value not printed (password)" "hunter2" "$out"
+assert_contains "Agent rules fence-aware" "wiki/projects/fenced.md  5" "$out"
+assert_not_contains "prose password not a secret" "prose.md:" "$out"
+assert_not_contains "project without repo is fine" "missing status, repo" "$out"
+assert_not_contains "same project in two groups not duplicate" "projects/a/web.md  also" "$out"
+assert_contains "Draft without frontmatter reported" "inbox/2026-01-01-nofm0000-1.md  malformed Draft" "$out"
+PS_WIKI_DIR="$SANDBOX/none" bash "$SCRIPTS/lint.sh" >/dev/null 2>&1; assert_eq "missing wiki dir exits 2" "2" "$?"
 bash "$SCRIPTS/lint.sh" --strict >/dev/null; assert_eq "--strict with findings exits non-zero" "1" "$?"
 
 finish
