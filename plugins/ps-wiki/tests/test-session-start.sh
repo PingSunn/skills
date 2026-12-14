@@ -108,6 +108,24 @@ printf 'x' > "$PS_WIKI_DIR/inbox/notes.txt"
 ctx="$(ctx_of "$(start)")"
 assert_not_contains "non-md files not counted" "waiting in the Inbox" "$ctx"
 
+make_fixture_page_reset
+g() { git -c user.name=test -c user.email=test@example.invalid "$@"; }
+g -C "$FIXTURE_CWD" init -q
+g -C "$FIXTURE_CWD" commit -q --allow-empty -m init
+g -C "$FIXTURE_CWD" worktree add -q -b feature-x "$SANDBOX/worktrees/feature-x"
+mkdir -p "$SANDBOX/worktrees/feature-x/sub"
+ctx="$(ctx_of "$(run_hook session-start.sh "$(jq -n --arg cwd "$SANDBOX/worktrees/feature-x/sub" '{cwd: $cwd, source: "resume"}')")")"
+assert_contains "worktree maps to main repo's project by name" 'maps to project "demo"' "$ctx"
+
+g -C "$SANDBOX/work" init -q main-checkout
+g -C "$SANDBOX/work/main-checkout" commit -q --allow-empty -m init
+g -C "$SANDBOX/work/main-checkout" worktree add -q -b branch-y "$SANDBOX/worktrees/branch-y"
+sed -i.bak 's|^tags: \[\]|repo: '"$(cd "$SANDBOX" && pwd -P)"'/work/main-checkout|' "$PS_WIKI_DIR/wiki/projects/demo.md"
+ctx="$(ctx_of "$(run_hook session-start.sh "$(jq -n --arg cwd "$SANDBOX/worktrees/branch-y" '{cwd: $cwd, source: "resume"}')")")"
+assert_contains "worktree maps by repo: of main checkout" 'maps to project "demo"' "$ctx"
+rm -f "$PS_WIKI_DIR/wiki/projects/demo.md.bak"
+make_fixture_page_reset
+
 out="$(run_hook session-start.sh "$(jq -n --arg cwd "$FIXTURE_CWD" '{cwd: $cwd, source: "startup"}')")"
 assert_eq "startup source returns valid JSON without hanging" "SessionStart" "$(jq -r .hookSpecificOutput.hookEventName <<<"$out")"
 

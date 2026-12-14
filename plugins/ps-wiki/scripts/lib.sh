@@ -59,9 +59,20 @@ project_pages() {
   find "$PS_WIKI_DIR/wiki/projects" -type f -name '*.md' | LC_ALL=C sort
 }
 
+repo_root() {
+  local top common
+  top=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) || { printf '%s' "$1"; return 0; }
+  common=$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+  if [ "$(basename "$common")" = ".git" ]; then
+    printf '%s' "$(dirname "$common")"
+  else
+    printf '%s' "$top"
+  fi
+}
+
 project_page_for() {
   local cwd="$1" top name page repo
-  top=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) || top="$cwd"
+  top=$(repo_root "$cwd")
   while IFS= read -r page; do
     repo=$(sed -n '2,25{/^repo:/{s/^repo:[[:space:]]*//;s/[[:space:]]*$//;p;q;};}' "$page")
     repo="${repo/#\~/$HOME}"

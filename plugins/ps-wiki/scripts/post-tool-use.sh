@@ -21,7 +21,7 @@ pattern='(^|[;&|[:space:]])(git([[:space:]]+-[^[:space:]]+([[:space:]]+[^-;&|[:s
 printf '%s' "$cmd" | grep -Eq "$pattern" || { printf '{}'; exit 0; }
 
 kind="$(printf '%s' "$cmd" | grep -Eo "$pattern" | head -1 | sed -E 's/^[;&|[:space:]]+//;s/[[:space:]]+$//;s/^git[[:space:]].*[[:space:]](commit|tag|push)$/git \1/')"
-project="$(basename "$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null || printf '%s' "$cwd")")"
+project="$(basename "$(repo_root "$cwd")")"
 
 pending="$PS_WIKI_STATE/pending-$sid"
 printf '%s\t%s\t%s\n' "$(date '+%Y-%m-%d %H:%M')" "$project" "$kind" >> "$pending"
