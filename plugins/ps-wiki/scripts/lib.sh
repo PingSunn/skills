@@ -14,7 +14,7 @@ rules_page() {
 rules_import_line() {
   local p
   p="$(rules_page)"
-  case "$p" in "$HOME"/*) p="~/${p#"$HOME"/}" ;; esac
+  case "$p" in "$HOME"/*) p=\~/"${p#"$HOME"/}" ;; esac
   printf '@%s' "$p"
 }
 

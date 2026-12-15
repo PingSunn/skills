@@ -80,9 +80,9 @@ do_check() {
   if [ ! -f "$(rules_page)" ]; then
     report warn rules "$(rules_page) does not exist (setup.sh scaffold adds it)"
   elif rules_imported; then
-    report ok rules "~/.claude/CLAUDE.md imports $(rules_import_line)"
+    report ok rules \~/.claude/CLAUDE.md" imports $(rules_import_line)"
   else
-    report fail rules "~/.claude/CLAUDE.md does not import $(rules_import_line) (setup.sh rules)"
+    report fail rules \~/.claude/CLAUDE.md" does not import $(rules_import_line) (setup.sh rules)"
   fi
 
   if err="$(sync_error_get)"; then report warn last-sync "$err"; else report ok last-sync "no recorded error"; fi
