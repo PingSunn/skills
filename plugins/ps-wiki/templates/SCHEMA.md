@@ -18,6 +18,7 @@ This repo is a personal second brain: an **LLM-maintained wiki** ([LLM-wiki patt
 ├── inbox/             # Drafts waiting for Review (written by Capture)
 ├── sources/           # immutable raw sources: YYYY-MM-DD-slug.md
 └── wiki/
+    ├── agent-rules.md # Global agent rules: followed in every session
     ├── preferences.md # the owner's stack/tooling defaults
     ├── projects/      # one page per project — living context
     ├── concepts/      # topic pages distilled from sources
@@ -56,7 +57,9 @@ tags: []
 
 ## Agent rules
 
-A project page may carry a `## Agent rules` section: standing instructions for how agents work on that project (commands to run, things never to do, conventions). SessionStart loads the whole section into every session in that project, up to 10,000 characters. Keep it short, under 40 lines, one rule per bullet, and put anything longer in a normal section of the page.
+**Global agent rules** live in `wiki/agent-rules.md`: standing instructions for every session in every project. `~/.claude/CLAUDE.md` imports it (`@~/<wiki>/wiki/agent-rules.md`, written by `setup.sh rules`), so no hook size cap applies. Keep it vendor-neutral Markdown. Edit it only when the owner asks; "remember this for all projects" counts as asking.
+
+**Project agent rules:** a project page may carry a `## Agent rules` section: standing instructions for how agents work on that project (commands to run, things never to do, conventions). SessionStart loads the whole section into every session in that project, up to 10,000 characters. Keep it short, under 40 lines, one rule per bullet, and put anything longer in a normal section of the page.
 
 ## Inbox and Drafts
 
@@ -107,7 +110,7 @@ Prefixes: `ingest` | `create` | `update` | `lint` | `decision` | `lesson`.
 ## Write-back policy
 
 - **Do silently:** append `log.md`, update existing pages and `index.md`, and whatever an explicit request implies.
-- **Ask first:** new pages the owner did not ask for, new top-level folders, any edit to `wiki/preferences.md`, deleting or merging pages, changing this schema.
+- **Ask first:** new pages the owner did not ask for, new top-level folders, any edit to `wiki/preferences.md` or `wiki/agent-rules.md` the owner did not ask for, deleting or merging pages, changing this schema.
 
 ## Git
 

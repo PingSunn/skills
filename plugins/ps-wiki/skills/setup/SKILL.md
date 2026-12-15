@@ -31,11 +31,15 @@ The path is `$PS_WIKI_DIR`, default `~/ps-wiki`. Run `bash "${CLAUDE_PLUGIN_ROOT
 - Add `Read(/<abs-path>/**)` and `Edit(/<abs-path>/**)` (absolute path with a leading `//`, as in `Read(//Users/me/ps-wiki/**)`) to `permissions.allow` if missing, so write-back does not prompt.
 - Show the exact JSON change before writing it. The env change takes effect in new sessions.
 
-## 4. Background sync
+## 4. Global agent rules
+
+If `rules` is not `ok`: `bash .../setup.sh rules`. It appends `@~/<wiki>/wiki/agent-rules.md` to `~/.claude/CLAUDE.md` (creating the file if needed) and never removes anything. If `wiki/agent-rules.md` is missing, run `setup.sh scaffold` first. Takes effect in new sessions.
+
+## 5. Background sync
 
 On macOS, if `launchd` is not `ok`: `PS_WIKI_DIR=<path> bash .../setup.sh launchd`. Elsewhere, tell the user to schedule `bash .../sync.sh push` with cron or systemd every 15 minutes.
 
-## 5. Verify and report
+## 6. Verify and report
 
 Run `setup.sh check` again (with `PS_WIKI_DIR` set if it is not the default). Show the result as a short table. For any `fail`:
 
