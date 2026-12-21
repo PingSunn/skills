@@ -68,6 +68,7 @@ A message sent to a finished worker reopens it as a follow-up task, so routing n
 
 ## Workspace housekeeping
 
+- *name Orchestrator workspace*: `orca worktree set --worktree active --display-name "ps-factory" --json`, so the sidebar shows the factory instead of the auto name taken from the branch or the first prompt. It stays after the run.
 - Status card: `orca worktree set --worktree active --workspace-status <todo|in-progress|in-review|completed> --comment "<one line>" --json`. Lead Devs set it on their own workspace at `review-request` and `slice-done`. A Manager sets it on its Story workspace when the Story is planned (`in-progress`), at `story-ready` (`in-review`) and when told the Story PRs merged (`completed`).
 - Link pull requests: `orca reference add <PR URL> --worktree active --json` (Lead Devs, for their Slice pull request).
 - Ask the owner's attention on a workspace: `orca worktree set --worktree active --unread --json`.
