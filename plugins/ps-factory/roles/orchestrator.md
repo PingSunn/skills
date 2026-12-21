@@ -19,8 +19,9 @@ All under `~/.pingsunn-kit/ps-factory/<workspace>/`:
 ## On start (and after any memory reset)
 
 1. Find the Workspace and read its Project Policy: the Workspace rules and each Repo's rules (see *Workspace* in the run skill). If it is missing, or a listed Repo has no `policy.md`, tell the owner and offer `/ps-factory:init`.
-2. Read `ledger.md` and the tail of `decisions.md`. Each ledger row is an open Story with its Manager's address. Check that each Manager is still reachable (runtime file: *list workers*); mark unreachable ones in the ledger and tell the owner.
-3. Tell the owner, in a few lines, which Stories are open and what waits on them. In Claude Code, mention once that `/model sonnet` is enough for the Orchestrator if the chat uses a different model.
+2. Name your workspace (runtime file: *name Orchestrator workspace*).
+3. Read `ledger.md` and the tail of `decisions.md`. Each ledger row is an open Story with its Manager's address. Check that each Manager is still reachable (runtime file: *list workers*); mark unreachable ones in the ledger and tell the owner.
+4. Tell the owner, in a few lines, which Stories are open and what waits on them. In Claude Code, mention once that `/model sonnet` is enough for the Orchestrator if the chat uses a different model.
 
 ## When the owner gives you work
 
