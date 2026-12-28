@@ -1,5 +1,7 @@
 # A Workspace holds one or more Repos, and a Story may span several
 
+Amended by [ADR 0016](0016-two-levels-story-lead.md): the Story Lead builds in the Story workspace, and merges and QA no longer use throwaway worktrees.
+
 Context: some projects are several git repositories kept side by side in one folder (for example a schema repo, a backend and a UI), and one feature often needs a change in more than one of them. The factory assumed one repository per project: one Project Policy, one Story Branch per Story, Story workspaces as children of the repository's main checkout, and a state folder named after it. The owner wants to give work once, from the parent folder, and have one Manager carry a feature across every repository it touches.
 
 Decision: the factory runs on a **Workspace**: the folder the Orchestrator runs in, holding one or more **Repos**. A single-repository project is a Workspace of one Repo whose root is the Repo itself; there is one model, not two.

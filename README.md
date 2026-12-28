@@ -16,16 +16,16 @@ Claude Code plugins I wrote. Add the marketplace once, then install the ones you
 
 ## ps-factory
 
-You describe work in one chat. ps-factory splits it into Stories and Slices, builds each Slice in its own workspace and pull request, checks each one with a fresh QA agent, and hands you one Story pull request to review at the end.
+You describe work in one chat. ps-factory gives each Story to one agent that plans it, builds it in its own workspace and opens a pull request, has a fresh QA agent check it while CI runs, and tells you once when it is ready for you to review and merge.
 
-![ps-factory agent team: Owner, Orchestrator, a Manager per Story, a Lead Dev per Slice, Dev and QA sub-agents](docs/ps-factory/agent-team.png)
+![ps-factory agent team: Owner, Orchestrator, a Story Lead per Story, Dev and QA sub-agents, and a Final QA when needed](docs/ps-factory/agent-team.png)
 
 ### Quick start
 
 1. Install with `user` or `project` scope ([why](#install-scopes)): `/plugin install ps-factory@pingsunn-skills`.
 2. Open a Claude Code chat in your project's main checkout, in Orca.
 3. Run `/ps-factory:init` once, in a repo or in a folder that holds several repos. It writes the Project Policy (`.pingsunn-kit/ps-factory/policy.md`, plus `workspace.md` for a folder of repos), creates the state folder, sets the auto-compact point in `~/.claude/settings.json` (with your OK), checks that `gh` can open pull requests, and adds the repo to Orca.
-4. Run `/ps-factory:run` and describe the work, in Thai or English.
+4. Run `/ps-factory:run` and describe the work, in Thai or English. It also works in an Orca bot's chat: name the project there.
 
 | Command | What it does |
 | --- | --- |
@@ -34,18 +34,22 @@ You describe work in one chat. ps-factory splits it into Stories and Slices, bui
 
 ### How one Story runs
 
-![How one Story runs: route, plan, build and check each Slice, merge Slice PRs, Story QA, merge the Story PR](docs/ps-factory/story-flow.png)
+![How one Story runs: route, plan, build and open the PR, QA and CI at the same time, one notification, you merge](docs/ps-factory/story-flow.png)
 
-- **You merge.** Slice pull requests go into the Story Branch, the Story pull request into your Target Branch, and both wait for you unless the Project Policy says otherwise.
-- **QA is fresh every round.** Only `blocker` and `should-fix` findings fail a Slice. After 3 failed rounds the Manager decides and the Orchestrator tells you what it decided. After 3 failed Story QA rounds, you decide.
-- **The Story PR is a draft from the start**, so you can follow progress in one place. The Story Branch takes in the Target Branch whenever another Story lands.
-- **Several repos, one chat.** Run the factory in a folder of repos and one Story can change several of them: one Manager, a Story Branch and Story pull request per repo, merged in the order you set in `workspace.md`.
-- **Nothing is lost on `/clear`.** State lives in `~/.pingsunn-kit/ps-factory/<workspace>/`. The plugin's SessionStart hook restores it after `/clear`, compaction or resume. When the Orchestrator says `Checkpoint: safe to /clear.`, clearing it is safe.
-- **Usage stays in your hands.** There is no limit on open Stories, but the Orchestrator tells you the count each time. Adding Slices beyond the plan needs your OK.
+- **You merge.** No agent merges a pull request. You hear about each one once, when QA and CI have both passed.
+- **One Story, one branch, one pull request.** A Story is split into Slices, each with its own pull request, only when it spans repos or has parts that are really built at the same time. A Slice that depends on another does not wait for your merge; it starts from the other one's branch.
+- **QA is fresh every round and runs beside CI.** Later rounds check only what changed. Only `blocker` and `should-fix` findings fail a round. After 3 failed rounds, you decide. A Story with Slices, or one that touches money, gets its final check from a separate agent on another model.
+- **Questions reach you directly.** A Story Lead asks the agent you are talking to, and waits for your answer.
+- **Several repos, one chat.** Run the factory in a folder of repos and one Story can change several of them, with a branch and a pull request per repo, merged in the order you set in `workspace.md`.
+- **Bot or ordinary session.** In a bot's chat, each Story is an Item, and your review or merge wakes the bot. An ordinary session has no Items and nothing wakes it, so it looks at the open pull requests when you write.
+- **Nothing is lost on `/clear`.** Each Story has its notes in `~/.pingsunn-kit/ps-factory/<workspace>/stories/`. The plugin's SessionStart hook points back to them after `/clear`, compaction or resume.
+- **Usage stays in your hands.** By default 2 agents build at a time on one machine and other Stories wait in a queue. Change it in the Project Policy.
 
 Roles, rules and the reasons behind them: [CONTEXT.md](plugins/ps-factory/CONTEXT.md), [roles/](plugins/ps-factory/roles) and [docs/adr/](plugins/ps-factory/docs/adr).
 
-**Upgrading from an older ps-factory?** Run `/ps-factory:init` once in each project: it removes the old `npx skills` hook from `~/.claude/settings.json` and moves `.ps-factory/` and `~/.ps-factory/` to their new place under `.pingsunn-kit/ps-factory/`. Stories started on 0.1.x do not resume on 0.2.0. On 0.3.0, `/ps-factory:init` migrates the state to the Workspace format ([ADR 0014](plugins/ps-factory/docs/adr/0014-workspace-of-repos.md)) with your OK.
+**Upgrading to 0.5.0?** Finish or close your open Stories first: a Story that has a Manager cannot continue under 0.5.0. Then run `/ps-factory:init` once in each project to update its Project Policy: the merging rules go away, `Manager` becomes `Story Lead`, `Lead Dev` goes away, `Slice QA` and `Story QA` become `QA` and `Final QA`. Until you do, the factory ignores the old lines and uses the defaults ([ADR 0016](plugins/ps-factory/docs/adr/0016-two-levels-story-lead.md)).
+
+On a much older version, `/ps-factory:init` also removes the old `npx skills` hook from `~/.claude/settings.json` and moves `.ps-factory/` and `~/.ps-factory/` to their new place under `.pingsunn-kit/ps-factory/`.
 
 ## ps-figcraft
 
@@ -95,7 +99,7 @@ claude plugin install ps-factory@pingsunn-skills --scope local
 | `project` | `<repo>/.claude/settings.json`, committed | Everyone who works in the repo, in every checkout and worktree | The team should share it. Also add the marketplace with `--scope project`, so teammates can install it. |
 | `local` | `<repo>/.claude/settings.local.json`, gitignored | You, in this one checkout | You want to try it in one repo without telling the team. |
 
-For **ps-factory**, use `user` or `project`. Managers and Lead Devs run in new worktrees, and a new worktree does not get the gitignored `settings.local.json`, so with `local` the workers would not see the plugin or its hook.
+For **ps-factory**, use `user` or `project`. Story Leads run in new worktrees, and a new worktree does not get the gitignored `settings.local.json`, so with `local` the workers would not see the plugin or its hook.
 
 Uninstall, disable or update with `claude plugin uninstall|disable|update <plugin> --scope <scope>`, using the scope you installed it in.
 
