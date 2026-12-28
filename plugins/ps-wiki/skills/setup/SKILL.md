@@ -18,12 +18,12 @@ The path is `$PS_WIKI_DIR`, default `~/ps-wiki`. Run `bash "${CLAUDE_PLUGIN_ROOT
   - Not found (exit 3): ask the user (one question) whether to clone a repo (ask for the URL, then `setup.sh clone <url>`), use a folder elsewhere (ask for the path), or start a new wiki here.
   - Elsewhere: use that path as `PS_WIKI_DIR` for every later command and set it in step 3.
   - New: `bash .../setup.sh scaffold`, then ask whether to create a private GitHub repo for it (`gh repo create <name> --private --source <path> --push`); do it only on a yes.
-- **Folder exists but has no `SCHEMA.md`/`index.md`/`log.md`:** offer `setup.sh scaffold`; it only adds missing files.
+- **Folder exists but has no `SCHEMA.md`/`index.md`:** offer `setup.sh scaffold`; it only adds missing files.
 
 ## 2. Migrate leftovers
 
 - `obsidian` or `links` warnings: offer `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/convert-wikilinks.py" <wiki> --dry-run` first, show the counts, and run it for real only on a yes. Then `bash .../check-links.sh <wiki>`. Removing `.obsidian/` is the user's call; ask.
-- `union-merge` warning: `setup.sh scaffold` adds `log.md merge=union` and the `.gitignore` entries without touching existing files.
+- `union-merge` warning: `setup.sh scaffold` adds the missing `merge=union` lines (`index.md`, `proposed-rules.md`) and the `.gitignore` entries without touching existing files.
 
 ## 3. Settings (ask before editing `~/.claude/settings.json`)
 

@@ -11,7 +11,7 @@ Claude Code plugins I wrote. Add the marketplace once, then install the ones you
 | --- | --- |
 | [ps-factory](#ps-factory) | Runs coding work as an agent team on Orca, from one chat. |
 | [ps-figcraft](#ps-figcraft) | Turns `!fix` comments in a FigCraft file into design fixes, code and a pull request. |
-| [ps-wiki](#ps-wiki) | Runs an LLM-maintained personal wiki (second brain) in a git repo: context and milestone hooks, ingest/query/lint/log skills, automatic sync. |
+| [ps-wiki](#ps-wiki) | Runs an LLM-maintained personal wiki (second brain) in a git repo: sessions load its context and write lessons back, a weekly consolidation proposes rules, automatic sync. |
 | [ps-linear](#ps-linear) | Triages the Linear inbox: each new ask, what the code already says, and a proposed answer. |
 
 ## ps-factory
@@ -140,23 +140,26 @@ Keeps a personal wiki in the [LLM-wiki pattern](https://gist.github.com/karpathy
 
 | Hook | What it does |
 | --- | --- |
-| SessionStart | Pulls, then adds the wiki rules, the current project's page summary and its `## Agent rules`, the number of Drafts waiting in the Inbox, and any sync error to the context. Global agent rules (`wiki/agent-rules.md`) come in through the `~/.claude/CLAUDE.md` import instead (no 10,000-character hook cap); the hook warns when that import is missing. |
-| UserPromptSubmit | Points Claude at `ps-wiki:ingest` or `ps-wiki:log` when you share a link to keep or say "remember this". |
-| PostToolUse | Notes milestones (commit, PR, merge, deploy) for write-back. |
-| Stop | Commits the wiki; hands Claude any milestone not yet written back. |
-| PreCompact | Keeps a "Not yet in the wiki" list through compaction; starts a background Capture. |
-| SessionEnd | Pushes in the background; starts a background Capture. |
+| SessionStart | Pulls, then adds the wiki rules, the current project's page summary and its `## Agent rules`, and any sync error to the context. After a compaction it also starts a background Capture. Global agent rules (`wiki/agent-rules.md`) come in through the `~/.claude/CLAUDE.md` import instead (no 10,000-character hook cap); the hook warns when that import is missing. |
+| SessionEnd | Starts a background Capture, then commits and pushes in the background. |
 
-Capture runs `claude -p` over the part of the session transcript not yet captured and writes Drafts into the wiki's `inbox/` (see ADR 0003 and 0004). It skips Orca bot sessions, ps-factory Manager and Lead Dev sessions, sessions inside the wiki, and sessions with too few prompts. Environment variables:
+Capture runs `claude -p` over the part of the session transcript not yet captured and writes lessons, decisions and facts straight into the wiki, one commit per Capture ([ADR 0006](plugins/ps-wiki/docs/adr/0006-direct-capture-two-hooks-weekly-consolidation.md)). Undo one with `git revert`. Rule candidates are the only thing that waits for you: they go to `proposed-rules.md`. Capture skips Orca bot sessions, ps-factory Manager and Lead Dev sessions, sessions inside the wiki, and sessions with too few prompts. Environment variables:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PS_WIKI_CAPTURE_MODEL` | `sonnet` | Model the Capture uses. |
 | `PS_WIKI_CAPTURE_MIN_PROMPTS` | `3` | Minimum prompts you typed in the unread part before a Capture runs. |
 
-Skills: `/ps-wiki:setup`, `/ps-wiki:ingest`, `/ps-wiki:query`, `/ps-wiki:lint`, `/ps-wiki:log`, `/ps-wiki:review`, `/ps-wiki:sync`.
+| Skill | What it does |
+| --- | --- |
+| `/ps-wiki:log` | Writes a decision, lesson, fact or a project's current state. |
+| `/ps-wiki:query` | Answers a question from the wiki, with links. |
+| `/ps-wiki:consolidate` | Merges duplicate lessons, supersedes stale ones, proposes a rule when a lesson recurs in two or more sessions, and goes through `proposed-rules.md` with you. Meant to run weekly; the plugin does not schedule it. |
+| `/ps-wiki:lint` | Runs `scripts/lint.sh` (broken links, frontmatter, project pages over 150 lines, stale projects, near-duplicate names, secret-looking patterns, long Agent rules) and adds judgement checks. |
+| `/ps-wiki:sync` | Syncs now, or shows the sync status. |
+| `/ps-wiki:setup` | Sets up or repairs a machine. |
 
-Drafts proposed from sessions wait in the wiki's `inbox/` and never change a page by themselves. `/ps-wiki:review` goes through them one by one (approve, edit or reject) and Promotes the approved ones into their pages. `scripts/lint.sh` reports wiki health (broken links, pages missing from `index.md`, missing frontmatter keys, stale active projects, near-duplicate names, secret-looking patterns, old Drafts, long Agent rules); it only reports, and `--strict` exits non-zero when it finds anything. `/ps-wiki:lint` runs it and adds the judgement checks.
+`index.md` is generated from page frontmatter on every sync; do not edit it.
 
 The wiki replaces Claude Code's auto-memory. The plugin does not change your settings: set `autoMemoryEnabled` to `false` yourself.
 

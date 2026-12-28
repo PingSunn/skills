@@ -11,8 +11,15 @@ start() {
 out="$(start)"
 ctx="$(ctx_of "$out")"
 assert_contains "project page matches cwd" 'maps to project "demo"' "$ctx"
-assert_not_contains "no Agent rules section: nothing injected" "Agent rules" "${ctx#*Read the full page}"
-assert_not_contains "no inbox: no Drafts line" "waiting in the Inbox" "$ctx"
+assert_not_contains "no Agent rules section: nothing injected" "Agent rules for this project" "$ctx"
+assert_contains "frontmatter summary shown" "summary: Demo project" "$ctx"
+assert_contains "frontmatter status shown" "status: active" "$ctx"
+assert_contains "frontmatter updated shown" "updated: 2026-01-02" "$ctx"
+assert_not_contains "no order to read the full page" "full page" "$ctx"
+mkdir -p "$PS_WIKI_DIR/inbox"
+printf 'x' > "$PS_WIKI_DIR/inbox/old.md"
+assert_not_contains "leftover inbox is ignored" "waiting" "$(ctx_of "$(start)")"
+rm -rf "$PS_WIKI_DIR/inbox"
 
 set_agent_rules '## Agent rules
 
@@ -91,22 +98,6 @@ assert_contains "long section truncated note" "truncated" "$ctx"
 assert_not_contains "truncated tail dropped" "TAILMARK" "$ctx"
 longest="$(printf '%s' "$ctx" | grep -Eo 'x+' | awk '{ if (length($0) > m) m = length($0) } END { print m }')"
 assert_eq "cap is 10000 characters (heading + 9984 x)" "9984" "$longest"
-
-make_fixture_page_reset
-add_drafts 1
-ctx="$(ctx_of "$(start)")"
-assert_contains "1 Draft singular" "1 Draft waiting in the Inbox — /ps-wiki:review" "$ctx"
-add_drafts 3
-ctx="$(ctx_of "$(start)")"
-assert_contains "N Drafts plural" "3 Drafts waiting in the Inbox — /ps-wiki:review" "$ctx"
-n="$(printf '%s' "$ctx" | grep -c 'waiting in the Inbox')"
-assert_eq "exactly one Drafts line" "1" "$n"
-rm -f "$PS_WIKI_DIR"/inbox/*.md
-ctx="$(ctx_of "$(start)")"
-assert_not_contains "empty inbox: no line" "waiting in the Inbox" "$ctx"
-printf 'x' > "$PS_WIKI_DIR/inbox/notes.txt"
-ctx="$(ctx_of "$(start)")"
-assert_not_contains "non-md files not counted" "waiting in the Inbox" "$ctx"
 
 make_fixture_page_reset
 g() { git -c user.name=test -c user.email=test@example.invalid "$@"; }

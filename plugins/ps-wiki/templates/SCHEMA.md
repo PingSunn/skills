@@ -1,47 +1,36 @@
 # Wiki — Schema
 
-This repo is a personal second brain: an **LLM-maintained wiki** ([LLM-wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)). The owner curates sources and directs the work; the agent is the librarian — it does the reading, filing, cross-referencing and upkeep.
-
-## The three layers
-
-1. **`sources/`** — immutable raw material (clipped articles, papers, documents). Read them; never edit or delete them after saving.
-2. **`wiki/`** — pages the agent creates and maintains. The owner reads; the agent writes.
-3. **This file** — structure, conventions and operations. Change it only when the owner asks.
+This repo is a personal second brain: an **LLM-maintained wiki** ([LLM-wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)). The owner directs the work; the agent is the librarian: it does the filing, cross-referencing and upkeep.
 
 ## Layout
 
 ```
 <wiki>/
-├── SCHEMA.md          # this schema
-├── index.md           # catalog of every page — update on every create/ingest
-├── log.md             # append-only chronicle of operations
-├── inbox/             # Drafts waiting for Review (written by Capture)
-├── sources/           # immutable raw sources: YYYY-MM-DD-slug.md
+├── SCHEMA.md          # this schema; change it only when the owner asks
+├── index.md           # catalog of every page, generated on every sync; never edit it
+├── proposed-rules.md  # rule candidates waiting for the owner
 └── wiki/
     ├── agent-rules.md # Global agent rules: followed in every session
     ├── preferences.md # the owner's stack/tooling defaults
-    ├── projects/      # one page per project — living context
-    ├── concepts/      # topic pages distilled from sources
-    ├── people/        # people and organizations
-    ├── decisions/     # decisions worth keeping
-    ├── lessons/       # mistakes made and how they were fixed
-    └── syntheses/     # cross-source syntheses and filed answers
+    ├── projects/      # one page per project: its current state
+    ├── hardware/      # devices and network
+    ├── decisions/     # decisions worth keeping beyond one project
+    └── lessons/       # mistakes made and the rule for next time
 ```
 
 ## Conventions
 
-- **Filenames:** kebab-case. Sources: `YYYY-MM-DD-slug.md` (date saved).
+- **Filenames:** kebab-case.
 - **Links:** plain Markdown links with paths relative to the current file, e.g. `[card](../projects/card.md)`; add `#heading-slug` for a section. A link must point at a file that exists; write a name in backticks when there is no page for it.
-- **Reachability:** every wiki page is listed in `index.md`. An orphan page is a lint error.
-- **Contradictions:** when a new fact conflicts with a page, do not overwrite silently — record it in a `> [!WARNING]` alert on that page and mention it in the log entry.
-- **Style:** short pages that state facts and link out. Frontmatter `summary` is one sentence, written for the index.
+- **Contradictions:** when a new fact conflicts with a page, do not overwrite silently — record it in a `> [!WARNING]` alert on that page.
+- **Style:** short pages that state facts and link out. History lives in git, not on the page. Frontmatter `summary` is one sentence, written for the index.
 
 ## Frontmatter
 
-Every page in `sources/` and `wiki/` carries frontmatter:
+Every page in `wiki/` carries frontmatter:
 
 ```yaml
-type: project | concept | person | decision | lesson | synthesis | preference | source
+type: project | hardware | decision | lesson | preference   # preference: agent-rules.md and preferences.md
 summary: <one sentence>
 created: YYYY-MM-DD
 updated: YYYY-MM-DD   # bump on every edit
@@ -51,9 +40,9 @@ tags: []
 | type | extra keys |
 |---|---|
 | `project` | `status: active \| paused \| maintenance \| done`, `repo` (local path; the plugin matches sessions to pages by it), `stack` (list), `deploy` |
-| `source` | `url`, `author`, `published`, `status: unprocessed \| ingested`, `ingested` (date) |
+| `hardware` | `role`, `os`, `ip`, `location`, `status: active \| retired` |
 | `decision` | `project` (relative link or `none`), `date` |
-| `lesson` | `project` (relative link or `none`), `date`, `severity: minor \| moderate \| major` |
+| `lesson` | `project` (relative link or `none`), `date`, `severity: minor \| moderate \| major`, `sessions` (list of the 8-character session ids it came up in), `rule: proposed YYYY-MM-DD` once it became a rule candidate |
 
 ## Agent rules
 
@@ -61,57 +50,37 @@ tags: []
 
 **Project agent rules:** a project page may carry a `## Agent rules` section: standing instructions for how agents work on that project (commands to run, things never to do, conventions). SessionStart loads the whole section into every session in that project, up to 10,000 characters. Keep it short, under 40 lines, one rule per bullet, and put anything longer in a normal section of the page.
 
-## Inbox and Drafts
+## Project pages
 
-`inbox/` holds Drafts: candidate changes to the wiki proposed by a Capture. A Draft never changes a Page by itself; Review promotes it into its target Page and removes it from `inbox/`.
+A project page holds the current state only: what it is, where it runs, what is in progress, constraints and open questions. Keep it under about 150 lines. Replace what changed instead of adding a dated entry; no changelog, no PR list.
 
-File: `inbox/YYYY-MM-DD-<sid8>-<n>.md` (`<sid8>` is the first 8 characters of the session id, `<n>` a counter within that session).
+## Capture
 
-```markdown
----
-kind: decision | lesson | project-update | fact | agent-rule
-target: wiki/projects/example.md
-session: <session id>
-created: YYYY-MM-DD
----
+When a session ends, or is compacted, a Capture writes its lessons, decisions and facts straight into the wiki as one commit. Undo one with `git revert`.
 
-<the proposed text, ready to paste into the target page>
-
-> evidence: "<short quote from the session>"
-```
-
-SessionStart tells the owner how many Drafts wait. Promote them with `/ps-wiki:review`.
+- On an existing page it adds a bullet under `## Captured`: `- YYYY-MM-DD (session <sid8>): <text>`. Whoever next edits the page folds these bullets into the text; on a lesson page the session id moves to `sessions`.
+- It creates pages only under `wiki/lessons/` and `wiki/decisions/`.
+- A rule candidate goes to `proposed-rules.md` as `- YYYY-MM-DD (session <sid8>) for <target page>: <rule> Evidence: "<quote>"`. No rule takes effect until the owner approves it.
 
 ## Supersede
 
-Do not delete a fact or page that is no longer true. Mark it `status: superseded` in its frontmatter and add `superseded_by: <relative link to the replacement>`; keep the page and mention it in the log entry.
+Do not delete a decision, a lesson or a fact in them that is no longer true. Mark it `status: superseded` in its frontmatter and add `superseded_by: <relative link to the replacement>`; keep the page. Project pages are the exception: replace outdated state, git keeps the old text.
 
 A single fact inside a page is superseded by striking it through and adding a note on the same line: `~~old fact~~ (superseded YYYY-MM-DD by [new fact](relative-link))`. Keep the struck text; link to the page or section that holds the replacement.
 
 ## Operations
 
-- **Ingest:** save the raw copy to `sources/` (`status: unprocessed`), update or create the wiki pages it touches with links both ways, set `status: ingested`, update `index.md`, append `log.md`.
-- **Query:** search `index.md` then pages; answer with links; say when the wiki has nothing; offer to file real syntheses under `wiki/syntheses/`.
-- **Lint:** broken links, orphans, frontmatter drift, stale `updated`, sources stuck `unprocessed`, contradictions. Report, then fix what the owner approves.
-- **Project update:** after significant work, update `wiki/projects/<name>.md` (or `wiki/projects/<group>/<name>.md` when projects are grouped, e.g. by client) and append `log.md`.
+- **Query:** search the pages; answer with links; say when the wiki has nothing.
+- **Project update:** when a project's current state changed, update `wiki/projects/<name>.md` (or `wiki/projects/<group>/<name>.md` when projects are grouped, e.g. by client).
 - **Lesson:** one short page per mistake: what went wrong, the rule next time, why.
-
-## log.md format
-
-Append-only, newest at the bottom. Links are relative to the repo root.
-
-```markdown
-## [YYYY-MM-DD] ingest | Article Title
-- saved [article-title](sources/2026-01-01-article-title.md); created [some-concept](wiki/concepts/some-concept.md)
-```
-
-Prefixes: `ingest` | `create` | `update` | `lint` | `decision` | `lesson`.
+- **Lint:** broken links, frontmatter drift, oversized project pages, contradictions. Report, then fix what the owner approves.
+- **Consolidation:** weekly. Merge duplicate lessons, supersede stale ones, and propose a rule when a lesson came up in two or more sessions. One commit, one short summary.
 
 ## Write-back policy
 
-- **Do silently:** append `log.md`, update existing pages and `index.md`, and whatever an explicit request implies.
-- **Ask first:** new pages the owner did not ask for, new top-level folders, any edit to `wiki/preferences.md` or `wiki/agent-rules.md` the owner did not ask for, deleting or merging pages, changing this schema.
+- **Do silently:** update existing pages, whatever an explicit request implies, and the lesson merges and supersedes of a Consolidation.
+- **Ask first:** new pages the owner did not ask for, new top-level folders, any edit to `wiki/preferences.md` or `wiki/agent-rules.md` the owner did not ask for, deleting pages, changing this schema.
 
 ## Git
 
-The ps-wiki plugin owns the history: it pulls on session start, commits on Stop, pushes on session end, and a background job syncs every 15 minutes. Never commit or push here yourself.
+The ps-wiki plugin owns the history: it pulls on session start, commits and pushes on session end, and a background job syncs every 15 minutes. Never run `git commit` or `git push` here yourself. The history is the log: the ps-wiki skills pass the plugin's `sync.sh` a one-line summary for the commit message.
