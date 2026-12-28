@@ -75,9 +75,11 @@ do_check() {
   fi
 
   if [ "$(uname -s)" = Darwin ]; then
-    if launchctl print "gui/$(id -u)/$label" >/dev/null 2>&1; then
-      local wd
-      wd="$(plutil -extract EnvironmentVariables.PS_WIKI_DIR raw "$HOME/Library/LaunchAgents/$label.plist" 2>/dev/null || true)"
+    local wd job=""
+    if launchctl print "gui/$(id -u)/$label" >/dev/null 2>&1; then job="$HOME/Library/LaunchAgents/$label.plist"
+    elif launchctl print "system/$label.$(id -un)" >/dev/null 2>&1; then job="/Library/LaunchDaemons/$label.$(id -un).plist"; fi
+    if [ -n "$job" ]; then
+      wd="$(plutil -extract EnvironmentVariables.PS_WIKI_DIR raw "$job" 2>/dev/null || true)"
       if [ "$wd" = "$w" ]; then report ok launchd "$label syncs $w"; else report warn launchd "$label points at '$wd', not $w"; fi
     else
       report warn launchd "background sync not installed (setup.sh launchd)"

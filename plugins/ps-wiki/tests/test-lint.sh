@@ -6,7 +6,6 @@ W="$PS_WIKI_DIR"
 days_ago() { python3 -c "import datetime;print(datetime.date.today()-datetime.timedelta(days=$1))"; }
 today="$(days_ago 0)"
 old="$(days_ago 120)"
-oldish="$(days_ago 30)"
 
 page() {
   mkdir -p "$(dirname "$W/$1")"

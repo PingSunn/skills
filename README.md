@@ -51,6 +51,29 @@ Roles, rules and the reasons behind them: [CONTEXT.md](plugins/ps-factory/CONTEX
 
 On a much older version, `/ps-factory:init` also removes the old `npx skills` hook from `~/.claude/settings.json` and moves `.ps-factory/` and `~/.ps-factory/` to their new place under `.pingsunn-kit/ps-factory/`.
 
+### Run the factory on another machine
+
+The whole factory runs on one machine: the Orchestrator, its workers, the workspaces and the Story Notes. That can be a headless Orca server, with your laptop paired to it as the screen. Open the chat on that server and run `/ps-factory:run` there. Starting workers on another machine from a laptop chat (`--on`) is not supported.
+
+Set these up on that machine, and run each check in an Orca terminal **on it**, because that is where the agents run:
+
+| Needed | Check |
+| --- | --- |
+| Orca server running | `orca status --environment local` says `runtimeState: ready`. Without a desktop login, `orca serve` needs `ORCA_SERVE_RUNTIME=orcad` (see `orca serve --help`) |
+| The shell is not pointed at another Orca | `echo "${ORCA_ENVIRONMENT:-none}"` prints `none` |
+| Tools for the hooks and scripts | `command -v git gh jq python3` prints four paths |
+| Each repo cloned and registered | `orca repo list` shows it; add one with `orca repo add --path <repo>` |
+| Agent signed in, git can fetch and push | `orca vm env doctor --path <repo>` reports 0 failed |
+| Codex signed in, if you use it | `orca agent models --agent codex` lists models |
+| `gh` can open pull requests | `gh auth status`, then `gh repo view --json viewerPermission` in the repo |
+| Plugins, in `user` or `project` scope | `claude plugin list` shows `ps-factory` 0.5.1 or later, and `ps-wiki` if you use it |
+| The wiki checkout and its sync, if you use ps-wiki | `/ps-wiki:setup`: its last step runs `setup.sh check`, where `remote`, `launchd` and `last-sync` must be `ok`. Without a desktop login it prints one `sudo` command for you to run |
+| The project set up for the factory | `/ps-factory:init` |
+
+Run the checks again after the machine restarts: a sign-in kept in the macOS login keychain may not be readable until someone logs in.
+
+**Moving a project to that machine.** Finish or close its open Stories where they started: their notes name workspaces and workers of that machine. The repo policies come with the clone. For a folder of repos, copy `.pingsunn-kit/ps-factory/workspace.md` over too, since it is in no repo. `Heavy builders at a time per host` counts for one project, so lower it if several projects or people share the machine.
+
 ## ps-figcraft
 
 Three commands that turn comments in a FigCraft file into work. A comment counts when it starts with `!fix`.
@@ -147,7 +170,7 @@ Keeps a personal wiki in the [LLM-wiki pattern](https://gist.github.com/karpathy
 | SessionStart | Pulls, then adds the wiki rules, the current project's page summary and its `## Agent rules`, and any sync error to the context. After a compaction it also starts a background Capture. Global agent rules (`wiki/agent-rules.md`) come in through the `~/.claude/CLAUDE.md` import instead (no 10,000-character hook cap); the hook warns when that import is missing. |
 | SessionEnd | Starts a background Capture, then commits and pushes in the background. |
 
-Capture runs `claude -p` over the part of the session transcript not yet captured and writes lessons, decisions and facts straight into the wiki, one commit per Capture ([ADR 0006](plugins/ps-wiki/docs/adr/0006-direct-capture-two-hooks-weekly-consolidation.md)). Undo one with `git revert`. Rule candidates are the only thing that waits for you: they go to `proposed-rules.md`. Capture skips Orca bot sessions, ps-factory Story Lead sessions (and Manager and Lead Dev sessions from before ps-factory 0.5.0), sessions inside the wiki, and sessions with too few prompts. Environment variables:
+Capture runs `claude -p` over the part of the session transcript not yet captured and writes lessons, decisions and facts straight into the wiki, one commit per Capture ([ADR 0006](plugins/ps-wiki/docs/adr/0006-direct-capture-two-hooks-weekly-consolidation.md)). Undo one with `git revert`. Rule candidates are the only thing that waits for you: they go to `proposed-rules.md`. Capture skips Orca bot sessions, ps-factory Story Lead and Final QA sessions (and Manager and Lead Dev sessions from before ps-factory 0.5.0), sessions inside the wiki, and sessions with too few prompts. Environment variables:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
