@@ -5,7 +5,7 @@ description: Set up a Workspace (one repo, or a folder of several repos) for Pin
 
 # /ps-factory:init
 
-Set up a Workspace for the factory once. Ask the owner each value marked *ask*; take the rest from the repo. Running it again is safe: skip each step that is already done.
+Set up a Workspace for the factory once, on the machine the factory will run on. Ask the owner each value marked *ask*; take the rest from the repo. Running it again is safe: skip each step that is already done.
 
 0. **Old paths** (once per project and machine). <!-- TODO: remove this step once no project or machine has the pre-0.2.0 paths left. -->
    Before 0.2.0 the factory used `<repo>/.ps-factory/` and `~/.ps-factory/<project>/`. If either exists, tell the owner and, with their OK, move it: `git mv .ps-factory/policy.md .pingsunn-kit/ps-factory/policy.md` (then remove the empty `.ps-factory/` and commit through the project's normal branch rules), and `mkdir -p ~/.pingsunn-kit/ps-factory && mv ~/.ps-factory/<project> ~/.pingsunn-kit/ps-factory/`. Remove `~/.ps-factory/` once it is empty. Stop and ask if the new path already exists.

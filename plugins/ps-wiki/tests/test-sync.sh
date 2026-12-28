@@ -70,7 +70,17 @@ assert_contains "SessionEnd commits and pushes" "end" "$(git -C "$SANDBOX/remote
 
 BIN="$SANDBOX/launchd-bin"
 mkdir -p "$BIN" "$SANDBOX/fakebin"
-printf '#!/usr/bin/env bash\nexit 0\n' > "$SANDBOX/fakebin/launchctl"
+cat > "$SANDBOX/fakebin/launchctl" <<'FAKE'
+#!/usr/bin/env bash
+echo "$*" >> "$SANDBOX/launchctl.log"
+[ "$1" = print ] || exit 0
+case "$2" in
+  gui/*/*) exit 113 ;;
+  gui/*) [ "${FAKE_GUI:-1}" = 1 ] ;;
+  system/*) [ "${FAKE_DAEMON:-0}" = 1 ] ;;
+esac
+FAKE
+export SANDBOX
 chmod +x "$SANDBOX/fakebin/launchctl"
 PATH="$SANDBOX/fakebin:$PATH" bash "$SCRIPTS/install-launchd.sh" install >/dev/null
 printf 'job\n' >> "$PS_WIKI_DIR/wiki/lessons/a.md"
@@ -79,10 +89,27 @@ printf 'job\n' >> "$PS_WIKI_DIR/wiki/lessons/a.md"
   /bin/bash "$PS_WIKI_STATE/bin/sync.sh" push
 assert_eq "copied 15-minute job script commits and pushes" "$(local_head)" "$(remote_head)"
 assert_contains "copied job script names the page" "wiki sync: lessons/a (" "$(subject)"
+assert_contains "with a GUI login the job is a LaunchAgent" "bootstrap gui/$(id -u) $HOME/Library/LaunchAgents/" "$(cat "$SANDBOX/launchctl.log")"
+
+: > "$SANDBOX/launchctl.log"
+out="$(FAKE_GUI=0 PATH="$SANDBOX/fakebin:$PATH" bash "$SCRIPTS/install-launchd.sh" install)"
+daemon="$PS_WIKI_STATE/com.pingsunn-kit.ps-wiki.sync.$(id -un).plist"
+assert_not_contains "without a GUI login nothing is bootstrapped" "bootstrap" "$(cat "$SANDBOX/launchctl.log")"
+assert_contains "without a GUI login it prints the sudo command" "sudo launchctl bootstrap system /Library/LaunchDaemons/" "$out"
+assert_contains "the daemon runs as the user" "<key>UserName</key><string>$(id -un)</string>" "$(cat "$daemon")"
+assert_contains "the daemon label holds the user name" "<key>Label</key><string>com.pingsunn-kit.ps-wiki.sync.$(id -un)</string>" "$(cat "$daemon")"
+assert_contains "the daemon has the user's HOME" "<key>HOME</key><string>$HOME</string>" "$(cat "$daemon")"
+if command -v plutil >/dev/null 2>&1; then
+  assert_contains "the daemon plist is valid" "OK" "$(plutil -lint "$daemon")"
+fi
+if [ "$(uname -s)" = Darwin ]; then
+  out="$(FAKE_DAEMON=1 PATH="$SANDBOX/fakebin:$PATH" bash "$SCRIPTS/setup.sh" check 2>/dev/null)"
+  assert_not_contains "check sees a loaded daemon" "background sync not installed" "$out"
+fi
 
 NEW="$SANDBOX/new"
 PS_WIKI_DIR="$NEW" bash "$SCRIPTS/setup.sh" scaffold >/dev/null
-assert_eq "scaffold creates only what the schema names" ".gitattributes .gitignore SCHEMA.md index.md proposed-rules.md wiki" "$(cd "$NEW" && ls -A | grep -v '^.git$' | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//')"
+assert_eq "scaffold creates only what the schema names" ".gitattributes .gitignore SCHEMA.md index.md proposed-rules.md wiki" "$(find "$NEW" -mindepth 1 -maxdepth 1 ! -name .git -exec basename {} \; | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//')"
 out="$(PS_WIKI_DIR="$NEW" bash "$SCRIPTS/setup.sh" scaffold)"
 assert_contains "scaffold is idempotent" "nothing new" "$out"
 out="$(PS_WIKI_DIR="$NEW" bash "$SCRIPTS/setup.sh" check 2>/dev/null)"

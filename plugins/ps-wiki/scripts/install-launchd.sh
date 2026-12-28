@@ -14,15 +14,32 @@ uid="$(id -u)"
 
 launchctl bootout "gui/$uid/$label" >/dev/null 2>&1 || true
 
+daemon=0
+daemon_label="$label.$(id -un)"
+if launchctl print "system/$daemon_label" >/dev/null 2>&1 || ! launchctl print "gui/$uid" >/dev/null 2>&1; then daemon=1; fi
+
 if [ "$action" = "uninstall" ]; then
   rm -f "$plist"
+  if launchctl print "system/$daemon_label" >/dev/null 2>&1; then
+    echo "the job runs as a LaunchDaemon; remove it in a terminal with:"
+    echo "sudo launchctl bootout system/$daemon_label; sudo rm -f /Library/LaunchDaemons/$daemon_label.plist"
+    exit 0
+  fi
   echo "removed $label"
   exit 0
 fi
 
 wiki_ready || { echo "no git repo at $PS_WIKI_DIR" >&2; exit 1; }
 
-mkdir -p "$bin" "$HOME/Library/LaunchAgents"
+user_key=""
+if [ "$daemon" = 1 ]; then
+  rm -f "$plist"
+  label="$daemon_label"
+  plist="$PS_WIKI_STATE/$label.plist"
+  user_key="<key>UserName</key><string>$(id -un)</string>"
+fi
+
+mkdir -p "$bin" "$(dirname "$plist")"
 cp "$here/lib.sh" "$here/sync.sh" "$here/build-index.py" "$bin/"
 
 cat > "$plist" <<EOF
@@ -31,6 +48,7 @@ cat > "$plist" <<EOF
 <plist version="1.0">
 <dict>
   <key>Label</key><string>$label</string>
+  $user_key
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>
@@ -39,6 +57,7 @@ cat > "$plist" <<EOF
   </array>
   <key>EnvironmentVariables</key>
   <dict>
+    <key>HOME</key><string>$HOME</string>
     <key>PS_WIKI_DIR</key><string>$PS_WIKI_DIR</string>
     <key>PS_WIKI_STATE</key><string>$PS_WIKI_STATE</string>
     <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
@@ -50,6 +69,16 @@ cat > "$plist" <<EOF
 </dict>
 </plist>
 EOF
+
+if [ "$daemon" = 1 ]; then
+  echo "without a desktop login the job must be a LaunchDaemon. Run this in a terminal (it asks for your password):"
+  cat <<EOF
+sudo launchctl bootout system/$daemon_label 2>/dev/null; \\
+sudo install -o root -g wheel -m 644 "$plist" /Library/LaunchDaemons/$daemon_label.plist && \\
+sudo launchctl bootstrap system /Library/LaunchDaemons/$daemon_label.plist
+EOF
+  exit 0
+fi
 
 launchctl bootstrap "gui/$uid" "$plist"
 echo "installed $label: sync every ${interval}s for $PS_WIKI_DIR"

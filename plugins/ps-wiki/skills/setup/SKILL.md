@@ -37,7 +37,7 @@ If `rules` is not `ok`: `bash .../setup.sh rules`. It appends `@~/<wiki>/wiki/ag
 
 ## 5. Background sync
 
-On macOS, if `launchd` is not `ok`: `PS_WIKI_DIR=<path> bash .../setup.sh launchd`. Elsewhere, tell the user to schedule `bash .../sync.sh push` with cron or systemd every 15 minutes.
+On macOS, if `launchd` is not `ok`: `PS_WIKI_DIR=<path> bash .../setup.sh launchd`. Where nobody is logged in to the desktop (a headless Mac) it installs nothing itself: it prints a `sudo` command, which the user runs in their own terminal. Elsewhere, tell the user to schedule `bash .../sync.sh push` with cron or systemd every 15 minutes.
 
 ## 6. Verify and report
 

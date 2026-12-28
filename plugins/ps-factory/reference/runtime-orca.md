@@ -2,7 +2,7 @@
 
 Load Orca's own guide once per session (`orca skills get orchestration`) and keep its rules: never poll (Orca wakes you), never type into another agent's terminal, write long text to a file and pass `--body-file` / `--spec-file`, and never retry a failed `send` or `worker-start` on your own.
 
-**`<here>`** in the commands below stands for `--environment local`: the machine this Orca runs on. It is defined only in this line.
+**`<here>`** in the commands below stands for `--environment local`: the Orca of the machine you run on, whichever machine that is, even when `ORCA_ENVIRONMENT` or a pairing code in your shell selects another. It is defined only in this line. The Orchestrator, its workers, the workspaces and the Story Notes all live on that one machine; starting workers on another one with `--on` is not supported ([ADR 0017](../docs/adr/0017-one-machine-per-factory.md)).
 
 ## Orchestrator
 

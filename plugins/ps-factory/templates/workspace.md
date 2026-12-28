@@ -11,7 +11,7 @@ Story pull requests merge in this order, top first. Paths are relative to this f
 ## Limits
 
 - Open Stories at a time: <!-- leave empty for no limit -->
-- Heavy builders at a time per host: `2` <!-- agents that write code and run checks at once -->
+- Heavy builders at a time per host: `2` <!-- agents that write code and run checks at once, on the machine the factory runs on -->
 
 ## Workers
 

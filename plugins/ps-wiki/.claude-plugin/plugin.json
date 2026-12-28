@@ -1,7 +1,7 @@
 {
   "name": "ps-wiki",
   "description": "Keep an LLM-maintained personal wiki (second brain) in git: sessions load its context and write lessons, decisions and facts back on their own, a weekly consolidation turns recurring lessons into rule proposals, and the wiki syncs to git by itself.",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "author": {
     "name": "PingSunn"
   },
