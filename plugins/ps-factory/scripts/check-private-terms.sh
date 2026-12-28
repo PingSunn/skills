@@ -6,7 +6,7 @@ set -euo pipefail
 terms="$HOME/.pingsunn-kit/ps-factory/private-terms.txt"
 list=""
 if [ -e "$terms" ]; then
-  list=$(sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^#/d' -e '/^$/d' "$terms") || exit 2
+  list=$(sed -e $'1s/^\xef\xbb\xbf//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^#/d' -e '/^$/d' "$terms") || exit 2
 fi
 if [ -z "$list" ]; then
   echo "private terms: nothing was checked, no terms in $terms" >&2
