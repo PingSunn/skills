@@ -43,6 +43,7 @@ You describe work in one chat. ps-factory gives each Story to one agent that pla
 - **Several repos, one chat.** Run the factory in a folder of repos and one Story can change several of them, with a branch and a pull request per repo, merged in the order you set in `workspace.md`.
 - **Bot or ordinary session.** In a bot's chat, each Story is an Item, and your review or merge wakes the bot. An ordinary session has no Items and nothing wakes it, so it looks at the open pull requests when you write.
 - **Nothing is lost on `/clear`.** Each Story has its notes in `~/.pingsunn-kit/ps-factory/<workspace>/stories/`. The plugin's SessionStart hook points back to them after `/clear`, compaction or resume.
+- **Private names stay out of public pull requests.** List them in `~/.pingsunn-kit/ps-factory/private-terms.txt` on the machine the factory runs on, one term per line (`#` starts a comment line). The Story Lead checks each title and body against it before sending them to a public repo. You write the file; the plugin never creates it, and without it nothing is checked.
 - **Usage stays in your hands.** By default 2 agents build at a time on one machine and other Stories wait in a queue. Change it in the Project Policy.
 
 Roles, rules and the reasons behind them: [CONTEXT.md](plugins/ps-factory/CONTEXT.md), [roles/](plugins/ps-factory/roles) and [docs/adr/](plugins/ps-factory/docs/adr).
