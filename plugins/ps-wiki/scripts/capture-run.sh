@@ -53,7 +53,7 @@ typed_prompts='
   | select(test("^\\s*(<command-|<local-command|<system-reminder|<task-notification|<bash-|Caveat:|Stop hook feedback:|\\[Request interrupted)") | not)'
 
 first_prompt="$(jq -r "$typed_prompts"' | @json' "$transcript" 2>/dev/null | head -n 1)"
-if [ -n "$first_prompt" ] && jq -r . <<<"$first_prompt" | grep -Eq '^ps-factory role: (Manager|Lead Dev)'; then
+if [ -n "$first_prompt" ] && jq -r . <<<"$first_prompt" | grep -Eq '^ps-factory role: (Story Lead|Manager|Lead Dev)'; then
   exit 0
 fi
 
