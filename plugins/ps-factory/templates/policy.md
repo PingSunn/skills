@@ -6,15 +6,10 @@ For a Workspace of one Repo: both the Workspace and the Repo rules live here. In
 
 - Target Branch: `<the project's development branch>`
 
-## Merging
-
-- Slice pull requests into the Story Branch are merged by: `owner` <!-- owner | manager -->
-- Story pull requests into the Target Branch are merged by: `owner` <!-- owner | orchestrator -->
-- A role other than the owner merges only when the pull request's checks pass and the QA passed it.
-
 ## Limits
 
 - Open Stories at a time: <!-- leave empty for no limit -->
+- Heavy builders at a time per host: `2` <!-- agents that write code and run checks at once -->
 
 ## Workers
 
@@ -22,24 +17,28 @@ For a Workspace of one Repo: both the Workspace and the Repo rules live here. In
 
 ## Claude Workers
 
-Claude worker model overrides. Delete a line to use the Claude default.
+Claude model per role. Delete a line to use the default shown here. Nothing above `opus`.
 
-- Manager: `claude-opus-5-5`
-- Lead Dev: `claude-sonnet-5-5`
-- Dev: `claude-sonnet-5-5`
-- Slice QA: `claude-sonnet-5-5`
-- Story QA: `claude-opus-5-5`
+- Story Lead: `opus`
+- Story Lead, Story under about 300 lines: `sonnet`
+- Dev: `sonnet`
+- QA: `sonnet`
+- Final QA: `sonnet` <!-- must differ from the Story Lead's model: opus after a sonnet Lead -->
 
 ## Codex Workers
 
-Optional model overrides using the same role names. An omitted role uses the Codex default for Orca workers or inherits its parent model for sub-agents.
+Optional model overrides using the same role names. An omitted role uses the Codex default for Orca workers or inherits its parent model for sub-agents. `Final QA` needs a model other than the Story Lead's.
 
 ## Checks
 
-Commands every Lead Dev runs before a review request, and every QA runs when checking:
+Commands the Story Lead runs before asking for review, and every QA runs when checking:
 
 - `<lint command>`
 - `<test command>`
+
+## CI
+
+- CI starts: `with QA` <!-- with QA | after QA: only where this Repo's CI cannot run beside QA -->
 
 ## Project notes
 

@@ -28,6 +28,13 @@ capture
 skip_case "ps-factory Lead Dev"
 
 reset
+{ user_line "You are in Orca.
+ps-factory role: Story Lead
+build"; asst_line a; user_line b; user_line c; user_line d; } > "$TR"
+capture
+skip_case "ps-factory Story Lead"
+
+reset
 { user_line one; asst_line a; user_line two; asst_line b; } > "$TR"
 capture
 skip_case "fewer than 3 prompts"

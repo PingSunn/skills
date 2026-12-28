@@ -1,5 +1,7 @@
 # Slice QA is a sub-agent of the Lead
 
+Amended by [ADR 0016](0016-two-levels-story-lead.md): QA is a sub-agent of the Story Lead, and the Final QA is a separate worker again.
+
 Partly superseded by [ADR 0009](0009-manager-lead-dev-dev.md): the whole-Story QA is now a Manager sub-agent too.
 
 A Slice QA is no longer a worker the Lead starts through the runtime. The Lead spawns a fresh QA sub-agent for each review round, with the acceptance criteria, the pull request, the Dev's workspace path and the previous findings, and the sub-agent's verdict is its result. The Dev sends its `review-request` to the Lead, not to a QA, and the Lead forwards a `fail` verdict to the Dev. The whole-Story QA stays a separate agent started through the runtime.

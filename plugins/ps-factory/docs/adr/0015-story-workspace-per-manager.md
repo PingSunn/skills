@@ -1,5 +1,7 @@
 # Each Manager runs in its own Story workspace and coordinates its own Run
 
+Superseded by [ADR 0016](0016-two-levels-story-lead.md): the Story workspace is top-level, on the Story Branch, and the Story Lead builds in it.
+
 Context: since [ADR 0014](0014-workspace-of-repos.md) every Manager ran at the Workspace root, the same checkout as the Orchestrator. In Orca's sidebar the Managers showed up as extra agents beside the Orchestrator, and every Lead Dev sat directly under the root, so the owner could not see which Slices belonged to which Story. Orca nests workspaces, not agents, so the only way to show the Orchestrator → Manager → Lead Dev tree is to give each Manager a workspace of its own. Separately, a Manager started by the Orchestrator never created a Run of its own: its first `worker-start` joined the Orchestrator's Run, and the runtime reference's `run-use <run_id>` was missing its `--id` flag, so a refreshed Manager could not take over a Run.
 
 ![Orca sidebar before and after: Managers at the Workspace root with a flat list of Lead Devs, then one Story workspace per Manager with its Lead Devs nested under it](assets/0015-story-workspace.png)

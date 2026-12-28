@@ -3,7 +3,7 @@
 Regenerate from the repo root:
   python3 docs/ps-factory/diagrams.py docs/ps-factory
   chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 --virtual-time-budget=8000 \
-    --window-size=1140,600 --screenshot=docs/ps-factory/agent-team.png file://$PWD/docs/ps-factory/agent-team.html
+    --window-size=1140,504 --screenshot=docs/ps-factory/agent-team.png file://$PWD/docs/ps-factory/agent-team.html
   chrome ... --window-size=1200,520 --screenshot=docs/ps-factory/story-flow.png file://$PWD/docs/ps-factory/story-flow.html
 """
 import pathlib, sys
@@ -85,47 +85,45 @@ def page(slug, title, desc, w, h, body):
 
 
 # ---------- 1. Agent team (org chart) ----------
-W, H = 1140, 600
+W, H = 1140, 504
 b = []
-rows = {"YOU": 64, "ONE PER PROJECT": 164, "ONE PER STORY": 260, "ONE PER SLICE": 356, "SUB-AGENTS": 452}
+rows = {"YOU": 64, "ONE PER CHAT": 164, "ONE PER STORY": 260, "SUB-AGENTS": 356}
 for t, y in rows.items():
     b.append(eyebrow(40, y + 3, t))
 b.append('<g transform="translate(100,0)">')
 # connectors first
 b.append(path("M 520 88 V 140"))
 b.append(label(528, 118, "THAI OR ENGLISH"))
-b.append(line("M 520 188 V 212 H 860 V 236"))
+b.append(line("M 520 188 V 212 H 960 V 236"))
 b.append(line("M 520 212 H 312 V 236"))
-b.append(line("M 712 212 V 236"))
-b.append(line("M 312 284 V 308 H 140 V 332"))
-b.append(line("M 312 308 V 332"))
-b.append(line("M 312 308 H 560 V 428"))
-b.append(line("M 312 380 V 428"))
-b.append(label(568, 404, "EVERY ROUND"))
-b.append(label(320, 408, "OPTIONAL"))
+b.append(line("M 600 212 V 236"))
+b.append(line("M 800 212 V 236"))
+b.append(line("M 312 284 V 308 H 200 V 332"))
+b.append(line("M 312 308 H 424 V 332"))
+b.append(label(208, 324, "OPTIONAL"))
+b.append(label(432, 324, "EVERY ROUND"))
 # nodes
-b.append(node(520, 64, 160, 48, "input", "Owner", "you"))
-b.append(node(520, 164, 240, 48, "focal", "Orchestrator", "/ps-factory:run · routes work", "FRONT"))
-b.append(node(312, 260, 200, 48, "backend", "Manager", "story: checkout", "STORY"))
-b.append(node(712, 260, 168, 48, "backend", "Manager", "story: search", "STORY"))
-b.append(node(860, 260, 104, 48, "optional", "…", "no limit"))
-b.append(node(140, 356, 168, 48, "backend", "Lead Dev", "slice: cart totals", "PR"))
-b.append(node(312, 356, 152, 48, "backend", "Lead Dev", "slice: coupons", "PR"))
-b.append(node(312, 452, 152, 48, "optional", "Dev", "reads · edits files"))
-b.append(node(560, 452, 200, 48, "optional", "QA", "fresh per Slice / Story check"))
+b.append(node(520, 64, 160, 48, "input", "Owner", "you · merge every PR"))
+b.append(node(520, 164, 240, 48, "focal", "Orchestrator", "/ps-factory:run · session or bot", "FRONT"))
+b.append(node(312, 260, 200, 48, "backend", "Story Lead", "story: checkout", "PR"))
+b.append(node(600, 260, 168, 48, "backend", "Story Lead", "story: search", "PR"))
+b.append(node(800, 260, 168, 48, "optional", "Final QA", "Slices or money"))
+b.append(node(960, 260, 104, 48, "optional", "…", "2 at a time"))
+b.append(node(200, 356, 168, 48, "optional", "Dev", "parallel parts"))
+b.append(node(424, 356, 168, 48, "optional", "QA", "fresh · fixed brief"))
 b.append('</g>')
 # footer rule strip
-b.append(f'<rect x="40" y="500" width="{W-80}" height="36" rx="6" fill="rgba(45,49,66,.02)" stroke="rgba(45,49,66,.20)" stroke-dasharray="4,3"/>')
-b.append(f'<text x="56" y="522" fill="{INK}" font-family="{SANS}" font-size="12" font-weight="600">Only the Orchestrator talks to you.</text>'
-         f'<text x="276" y="522" fill="{MUTED}" font-family="{MONO}" font-size="9">Every role below it writes English · each Lead Dev gets its own workspace and pull request</text>')
-b.append(legend(552, [("focal", "front door"), ("backend", "agent with its own workspace"), ("optional", "sub-agent or more of the same")]))
+b.append(f'<rect x="40" y="404" width="{W-80}" height="36" rx="6" fill="rgba(45,49,66,.02)" stroke="rgba(45,49,66,.20)" stroke-dasharray="4,3"/>')
+b.append(f'<text x="56" y="426" fill="{INK}" font-family="{SANS}" font-size="12" font-weight="600">Only the Orchestrator talks to you.</text>'
+         f'<text x="276" y="426" fill="{MUTED}" font-family="{MONO}" font-size="9">Each Story Lead builds in its own workspace on feat/&lt;story&gt; · its questions reach the Orchestrator directly</text>')
+b.append(legend(456, [("focal", "front door"), ("backend", "agent with its own workspace"), ("optional", "only when needed, or a sub-agent")]))
 (OUT / "agent-team.html").write_text(page("agent-team", "ps-factory agent team",
-    "Org chart: the owner talks to one Orchestrator, which runs a Manager per Story; each Manager runs a Lead Dev per Slice and spawns QA sub-agents, and a Lead Dev may spawn Dev sub-agents.", W, H, "\n".join(b)))
+    "Org chart: the owner talks to one Orchestrator, which starts a Story Lead per Story and, for a Story with Slices or money, a Final QA; each Story Lead may spawn Dev sub-agents and spawns a fresh QA per round.", W, H, "\n".join(b)))
 
 # ---------- 2. One Story (swimlane) ----------
 W, H = 1200, 520
 b = []
-lanes = ["YOU", "ORCHESTRATOR", "MANAGER", "LEAD DEV", "QA"]
+lanes = ["YOU", "ORCHESTRATOR", "STORY LEAD", "QA", "CI"]
 top, lh = 40, 80
 for i in range(len(lanes) + 1):
     op = ".22" if i in (0, len(lanes)) else ".10"
@@ -133,39 +131,34 @@ for i in range(len(lanes) + 1):
 b.append(f'<line x1="160" y1="{top}" x2="160" y2="{top+len(lanes)*lh}" stroke="rgba(45,49,66,.22)"/>')
 for i, t in enumerate(lanes):
     b.append(eyebrow(56, top + i * lh + 44, t))
-cy = {l: top + i * lh + 40 for i, l in enumerate(lanes)}
-X = [240, 380, 520, 660, 800, 940, 1080]
-# repeat zone (behind everything)
-b.append(f'<rect x="316" y="46" width="552" height="388" rx="6" fill="rgba(45,49,66,.025)" stroke="rgba(45,49,66,.25)" stroke-dasharray="4,3"/>')
-b.append(f'<text x="328" y="64" fill="{MUTED}" font-family="{MONO}" font-size="8" letter-spacing=".16em">REPEAT PER SLICE</text>')
+y = {l: top + i * lh + 40 for i, l in enumerate(lanes)}
+# at-the-same-time zone (behind everything)
+b.append(f'<rect x="556" y="{y["QA"]-36}" width="208" height="152" rx="6" fill="rgba(45,49,66,.025)" stroke="rgba(45,49,66,.25)" stroke-dasharray="4,3"/>')
+b.append(f'<text x="660" y="{y["QA"]+43}" fill="{MUTED}" font-family="{MONO}" font-size="8" letter-spacing=".16em" text-anchor="middle">AT THE SAME TIME</text>')
 # arrows
-y = cy
 b.append(path(f"M 240 {y['YOU']+24} V {y['ORCHESTRATOR']-24}"))
-b.append(path(f"M 240 {y['ORCHESTRATOR']+24} V {y['MANAGER']-24}"))
-b.append(path(f"M 300 {y['MANAGER']} H 372 Q 380 {y['MANAGER']} 380 {y['MANAGER']+8} V {y['LEAD DEV']-24}"))
-b.append(path(f"M 440 {y['LEAD DEV']} H 512 Q 520 {y['LEAD DEV']} 520 {y['LEAD DEV']+8} V {y['QA']-24}"))
-b.append(path(f"M 460 {y['QA']} H 388 Q 380 {y['QA']} 380 {y['QA']-8} V {y['LEAD DEV']+24}", dashed=True))
-b.append(path(f"M 580 {y['QA']} H 652 Q 660 {y['QA']} 660 {y['QA']-8} V {y['MANAGER']+24}"))
-b.append(path(f"M 720 {y['MANAGER']} H 792 Q 800 {y['MANAGER']} 800 {y['MANAGER']-8} V {y['YOU']+24}"))
-b.append(path(f"M 860 {y['YOU']} H 932 Q 940 {y['YOU']} 940 {y['YOU']+8} V {y['QA']-24}"))
-b.append(path(f"M 1000 {y['QA']} H 1072 Q 1080 {y['QA']} 1080 {y['QA']-8} V {y['YOU']+24}", accent=True))
-b.append(label(372, 372, "FAIL · FIX", anchor="end"))
-b.append(label(668, 340, "PASS"))
-b.append(label(808, 180, "AWAITING MERGE"))
-b.append(label(948, 260, "ALL SLICES IN"))
-b.append(label(1072, 180, "STORY-READY", color=ACCENT, anchor="end"))
+b.append(path(f"M 240 {y['ORCHESTRATOR']+24} V {y['STORY LEAD']-24}"))
+b.append(path(f"M 300 {y['STORY LEAD']} H 380"))
+b.append(path(f"M 500 {y['STORY LEAD']} H 652 Q 660 {y['STORY LEAD']} 660 {y['STORY LEAD']+8} V {y['QA']-24}"))
+b.append(path(f"M 520 {y['STORY LEAD']} V {y['CI']-8} Q 520 {y['CI']} 528 {y['CI']} H 600"))
+b.append(path(f"M 600 {y['QA']} H 448 Q 440 {y['QA']} 440 {y['QA']-8} V {y['STORY LEAD']+24}", dashed=True))
+b.append(path(f"M 720 {y['QA']} H 852 Q 860 {y['QA']} 860 {y['QA']-8} V {y['ORCHESTRATOR']+24}"))
+b.append(line(f"M 720 {y['CI']} H 852 Q 860 {y['CI']} 860 {y['CI']-8} V {y['QA']-8}"))
+b.append(path(f"M 920 {y['ORCHESTRATOR']} H 1052 Q 1060 {y['ORCHESTRATOR']} 1060 {y['ORCHESTRATOR']-8} V {y['YOU']+24}", accent=True))
+b.append(label(448, 316, "FAIL · FIX"))
+b.append(label(868, 260, "BOTH PASS"))
+b.append(label(1052, 144, "READY", color=ACCENT, anchor="end"))
 # steps
 b.append(node(240, y["YOU"], 120, 48, "input", "Describe work", "thai or english"))
 b.append(node(240, y["ORCHESTRATOR"], 120, 48, "backend", "Route", "new or open Story"))
-b.append(node(240, y["MANAGER"], 120, 48, "backend", "Plan Slices", "draft Story PR"))
-b.append(node(380, y["LEAD DEV"], 120, 48, "backend", "Build Slice", "draft Slice PR"))
-b.append(node(520, y["QA"], 120, 48, "backend", "Check Slice", "max 3 rounds"))
-b.append(node(660, y["MANAGER"], 120, 48, "backend", "Mark ready", "wait for CI"))
-b.append(node(800, y["YOU"], 120, 48, "backend", "Merge Slice PR", "into Story Branch"))
-b.append(node(940, y["QA"], 120, 48, "backend", "Story QA", "whole Story"))
-b.append(node(1080, y["YOU"], 120, 48, "focal", "Merge Story PR", "into Target"))
-b.append(legend(452, [("backend", "step"), ("input", "you start it"), ("focal", "the one PR you review at the end")]))
-b.append(f'<text x="40" y="508" fill="{MUTED}" font-family="{MONO}" font-size="9">Reports to you go through the Orchestrator. A Story QA failure becomes one more Slice; a one-Slice Story skips the Story Branch.</text>')
+b.append(node(240, y["STORY LEAD"], 120, 48, "backend", "Plan", "asks if unclear"))
+b.append(node(440, y["STORY LEAD"], 120, 48, "backend", "Build", "opens the PR"))
+b.append(node(660, y["QA"], 120, 48, "backend", "Check", "max 3 rounds"))
+b.append(node(660, y["CI"], 120, 48, "backend", "CI", "on the open PR"))
+b.append(node(860, y["ORCHESTRATOR"], 120, 48, "backend", "Tell you once", "with the link"))
+b.append(node(1060, y["YOU"], 120, 48, "focal", "Review, merge", "into Target"))
+b.append(legend(452, [("backend", "step"), ("input", "you start it"), ("focal", "you merge every PR")]))
+b.append(f'<text x="40" y="508" fill="{MUTED}" font-family="{MONO}" font-size="9">A Story that spans repos or has parallel parts is split into Slices, each with its own PR, and gets a Final QA of the whole.</text>')
 (OUT / "story-flow.html").write_text(page("story-flow", "How one Story runs",
-    "Swimlane: the owner describes work, the Orchestrator routes it, the Manager plans Slices, each Lead Dev builds one and QA checks it until it passes, the owner merges Slice PRs, then the Story QA runs and the owner merges the Story PR.", W, H, "\n".join(b)))
+    "Swimlane: the owner describes work, the Orchestrator routes it, the Story Lead plans, builds and opens a pull request, QA and CI check it at the same time and failures go back to the Story Lead; when both pass the Orchestrator tells the owner once, and the owner reviews and merges.", W, H, "\n".join(b)))
 print("ok")

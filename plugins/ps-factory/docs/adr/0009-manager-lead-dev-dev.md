@@ -1,5 +1,7 @@
 # Manager, Lead Dev and Dev; both QAs as Manager sub-agents
 
+Superseded by [ADR 0016](0016-two-levels-story-lead.md): the Story Lead replaces the Manager and the Lead Dev.
+
 Context: the owner wanted more Stories at once, a whole-Story QA that knows every Slice's history, and room for a Slice to use more than one agent without a new pull request each time.
 
 Decision:
