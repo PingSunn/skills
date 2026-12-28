@@ -24,25 +24,20 @@ The Wiki page `wiki/preferences.md`: defaults (stack, tooling) an agent proposes
 _Avoid_: rules
 
 **Capture**:
-A background pass over the unread part of a session transcript that turns durable facts into Drafts.
+A background pass over the unread part of a session transcript that writes its lessons, decisions and facts into Pages and its Rule candidates into `proposed-rules.md`.
 _Avoid_: auto-memory, extraction
 
-**Draft**:
-One candidate change to the Wiki proposed by a Capture: its kind, its target Page, the proposed text and a short evidence quote. A Draft never changes a Page by itself.
-_Avoid_: candidate, memory
+**Captured note**:
+A dated bullet a Capture adds under `## Captured` on an existing Page, waiting to be folded into the text.
+_Avoid_: draft
 
-**Draft kind**:
-One of decision, lesson, project update, fact, agent rule. In a Draft's `kind` and in Capture they are written `decision`, `lesson`, `project-update`, `fact`, `agent-rule`.
+**Rule candidate**:
+One line in `proposed-rules.md`: a standing instruction proposed by a Capture or a Consolidation that has no effect until Ping approves it.
+_Avoid_: draft, proposal
 
-**Inbox**:
-The `inbox/` folder of the Wiki that holds Drafts waiting for Review.
-
-**Review**:
-Ping going through the Inbox and approving, editing or rejecting each Draft.
-
-**Promote**:
-Writing an approved Draft into its target Page and removing it from the Inbox.
-_Avoid_: merge, apply
+**Consolidation**:
+The weekly pass that merges duplicate lessons, supersedes stale ones and turns recurring lessons into Rule candidates.
+_Avoid_: lint, cleanup
 
 **Supersede**:
 Marking a fact or page as no longer true while keeping it, instead of deleting it.

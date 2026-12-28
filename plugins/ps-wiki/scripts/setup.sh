@@ -10,6 +10,11 @@ cmd="${1:-check}"
 w="$PS_WIKI_DIR"
 label="com.pingsunn-kit.ps-wiki.sync"
 fails=0
+union_files="index.md proposed-rules.md"
+
+union_merged() {
+  grep -Eq "^${1//./\\.}[[:space:]]+merge=union" "$w/.gitattributes" 2>/dev/null
+}
 
 report() {
   printf '%s\t%s\t%s\n' "$1" "$2" "${3:-}"
@@ -31,15 +36,19 @@ do_check() {
   report ok git-repo "branch $(wiki_git symbolic-ref --quiet --short HEAD 2>/dev/null || echo '?')"
 
   local f missing=""
-  for f in SCHEMA.md index.md log.md; do
+  for f in SCHEMA.md index.md; do
     [ -f "$w/$f" ] || missing="$missing $f"
   done
-  if [ -n "$missing" ]; then report fail layout "missing:$missing"; else report ok layout "SCHEMA.md index.md log.md"; fi
+  if [ -n "$missing" ]; then report fail layout "missing:$missing"; else report ok layout "SCHEMA.md index.md"; fi
 
-  if grep -Eq '^log\.md[[:space:]]+merge=union' "$w/.gitattributes" 2>/dev/null; then
-    report ok union-merge ".gitattributes has log.md merge=union"
+  local unmerged=""
+  for f in $union_files; do
+    union_merged "$f" || unmerged="$unmerged $f"
+  done
+  if [ -z "$unmerged" ]; then
+    report ok union-merge "$union_files"
   else
-    report warn union-merge "log.md is not merge=union; appends from two machines can conflict"
+    report warn union-merge "not merge=union:$unmerged; writes from two machines can conflict (setup.sh scaffold)"
   fi
 
   if [ -d "$w/.obsidian" ]; then
@@ -152,22 +161,18 @@ do_scaffold() {
   mkdir -p "$w"
   [ -d "$w/.git" ] || git -C "$w" init -q -b main
   local d f created=""
-  for d in sources wiki/projects wiki/concepts wiki/people wiki/decisions wiki/lessons wiki/syntheses; do
+  for d in wiki/projects wiki/hardware wiki/decisions wiki/lessons; do
     mkdir -p "$w/$d"
     [ -n "$(ls -A "$w/$d" 2>/dev/null)" ] || : > "$w/$d/.gitkeep"
   done
   if [ ! -f "$w/SCHEMA.md" ]; then cp "$root/templates/SCHEMA.md" "$w/SCHEMA.md"; created="$created SCHEMA.md"; fi
   if [ ! -f "$w/wiki/agent-rules.md" ]; then sed "s/YYYY-MM-DD/$(date +%F)/g" "$root/templates/agent-rules.md" > "$w/wiki/agent-rules.md"; created="$created wiki/agent-rules.md"; fi
-  if [ ! -f "$w/index.md" ]; then
-    printf '# Index\n\nCatalog of every page, one line each. Rules: [SCHEMA.md](SCHEMA.md).\n\n## Projects\n\n## Concepts\n\n## People\n\n## Decisions\n\n## Lessons\n\n## Syntheses\n\n## Sources\n' > "$w/index.md"
-    created="$created index.md"
-  fi
-  if [ ! -f "$w/log.md" ]; then
-    printf '# Log\n\nAppend-only chronicle of operations. Newest at the bottom.\n\n## [%s] create | Wiki scaffolded\n- created [SCHEMA.md](SCHEMA.md), [index](index.md) and this log\n' "$(date +%F)" > "$w/log.md"
-    created="$created log.md"
-  fi
+  if [ ! -f "$w/proposed-rules.md" ]; then cp "$root/templates/proposed-rules.md" "$w/proposed-rules.md"; created="$created proposed-rules.md"; fi
+  if [ ! -f "$w/index.md" ]; then python3 "$here/build-index.py" "$w" && created="$created index.md"; fi
   touch "$w/.gitattributes" "$w/.gitignore"
-  grep -Eq '^log\.md[[:space:]]+merge=union' "$w/.gitattributes" || { echo 'log.md merge=union' >> "$w/.gitattributes"; created="$created .gitattributes"; }
+  for f in $union_files; do
+    union_merged "$f" || { echo "$f merge=union" >> "$w/.gitattributes"; created="$created .gitattributes:$f"; }
+  done
   for f in .obsidian/ .trash/ .DS_Store; do
     grep -qxF "$f" "$w/.gitignore" || { echo "$f" >> "$w/.gitignore"; created="$created .gitignore:$f"; }
   done

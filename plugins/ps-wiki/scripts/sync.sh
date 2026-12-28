@@ -1,20 +1,30 @@
 #!/usr/bin/env bash
-# Usage: sync.sh commit|pull|push
+# Usage: sync.sh commit|pull|push [one-line summary for the commit message]
 set -u
 
-. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$here/lib.sh"
 
 mode="${1:-push}"
+summary="$(printf '%s' "${2:-}" | tr '\n' ' ')"
 
 wiki_ready || exit 0
 if [ "$mode" = commit ]; then lock_acquire 8 || exit 0; else lock_acquire 40 || exit 0; fi
 trap lock_release EXIT
 
+changed_pages() {
+  wiki_git -c core.quotePath=false diff --cached --name-only | sed -E 's#^wiki/##; s#\.md$##' | awk '
+    $0 == "index" { next }
+    { n++; if (n <= 5) out = out (n > 1 ? ", " : "") $0 }
+    END { if (!n) out = "index"; if (n > 5) out = out " and " (n - 5) " more"; print out }'
+}
+
 commit_local() {
+  python3 "$here/build-index.py" "$PS_WIKI_DIR" || echo "index.md not rebuilt" >&2
   [ -n "$(wiki_git status --porcelain 2>/dev/null)" ] || return 0
   wiki_git add -A >/dev/null 2>&1 || { sync_error_set "git add failed"; return 1; }
   wiki_git -c user.useConfigOnly=true commit -q --no-verify \
-    -m "wiki sync: $(date '+%Y-%m-%d %H:%M:%S') ($(hostname -s))" >/dev/null 2>&1 \
+    -m "wiki sync: ${1:-$(changed_pages)} ($(hostname -s))" >/dev/null 2>&1 \
     || { sync_error_set "git commit failed"; return 1; }
 }
 
@@ -38,9 +48,9 @@ push_remote() {
 }
 
 case "$mode" in
-  commit) commit_local ;;
-  pull) commit_local && rebase_on_remote && sync_error_clear ;;
-  push) commit_local && rebase_on_remote && push_remote && sync_error_clear ;;
-  *) echo "usage: sync.sh commit|pull|push" >&2; exit 2 ;;
+  commit) commit_local "$summary" ;;
+  pull) commit_local "$summary" && rebase_on_remote && commit_local && sync_error_clear ;;
+  push) commit_local "$summary" && rebase_on_remote && commit_local && push_remote && sync_error_clear ;;
+  *) echo "usage: sync.sh commit|pull|push [summary]" >&2; exit 2 ;;
 esac
 exit 0
