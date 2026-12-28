@@ -23,7 +23,7 @@ fi
 wiki_ready || { echo "no git repo at $PS_WIKI_DIR" >&2; exit 1; }
 
 mkdir -p "$bin" "$HOME/Library/LaunchAgents"
-cp "$here/lib.sh" "$here/sync.sh" "$bin/"
+cp "$here/lib.sh" "$here/sync.sh" "$here/build-index.py" "$bin/"
 
 cat > "$plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>

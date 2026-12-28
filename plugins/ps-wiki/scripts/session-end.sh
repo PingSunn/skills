@@ -6,8 +6,6 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 capture_guard
 
 input="$(cat 2>/dev/null || true)"
-sid="$(session_key "$(json_field .session_id "$input")")"
-rm -f "$PS_WIKI_STATE/pending-$sid" "$PS_WIKI_STATE/pending-$sid.since"
 
 wiki_ready || exit 0
 bash "$here/capture.sh" <<<"$input"

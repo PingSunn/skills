@@ -27,7 +27,6 @@ make_fixture() {
   mkdir -p "$PS_WIKI_DIR/wiki/projects" "$PS_WIKI_DIR/wiki/lessons"
   printf '# Schema\n' > "$PS_WIKI_DIR/SCHEMA.md"
   printf '# Index\n' > "$PS_WIKI_DIR/index.md"
-  printf '# Log\n' > "$PS_WIKI_DIR/log.md"
   cat > "$PS_WIKI_DIR/wiki/projects/demo.md" <<'PAGE'
 ---
 type: project
@@ -45,6 +44,8 @@ PAGE
   git -C "$PS_WIKI_DIR" init -q
   git -C "$PS_WIKI_DIR" add -A
   git -C "$PS_WIKI_DIR" -c user.name=test -c user.email=test@example.invalid commit -q -m fixture
+  git -C "$PS_WIKI_DIR" config user.name test
+  git -C "$PS_WIKI_DIR" config user.email test@example.invalid
   FIXTURE_CWD="$SANDBOX/work/demo"
   mkdir -p "$FIXTURE_CWD"
 }
@@ -53,12 +54,13 @@ set_agent_rules() {
   printf '\n%s\n' "$1" >> "$PS_WIKI_DIR/wiki/projects/demo.md"
 }
 
-add_drafts() {
-  local n="$1" i
-  mkdir -p "$PS_WIKI_DIR/inbox"
-  for i in $(seq 1 "$n"); do
-    printf -- '---\nkind: fact\ntarget: wiki/projects/demo.md\n---\nDraft %s\n' "$i" > "$PS_WIKI_DIR/inbox/2026-01-01-abcd1234-$i.md"
-  done
+add_remote() {
+  local branch
+  git init -q --bare "$SANDBOX/remote.git"
+  branch="$(git -C "$PS_WIKI_DIR" symbolic-ref --short HEAD)"
+  git -C "$SANDBOX/remote.git" symbolic-ref HEAD "refs/heads/$branch"
+  git -C "$PS_WIKI_DIR" remote add origin "$SANDBOX/remote.git"
+  git -C "$PS_WIKI_DIR" push -q -u origin "$branch"
 }
 
 run_hook() {

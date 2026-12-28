@@ -1,5 +1,7 @@
 # 0001 — The plugin owns git sync, not the editor
 
+Partly superseded by [ADR 0006](0006-direct-capture-two-hooks-weekly-consolidation.md): no commit on Stop; `log.md` is frozen.
+
 **Context.** The wiki was an Obsidian vault synced by the obsidian-git plugin. Sync ran only while Obsidian was open, so commits made by Claude sessions sat unpushed (11 commits once), and the wiki is used from several machines.
 
 **Decision.** The ps-wiki plugin syncs the repo itself: `pull --rebase` on SessionStart (startup), `commit` on every Stop, `push` in the background on SessionEnd, and a launchd job runs `sync.sh push` every 15 minutes to catch edits made outside Claude. A `mkdir` lock serialises runs. A rebase conflict aborts the rebase, records `~/.pingsunn-kit/ps-wiki/sync-error`, and the next SessionStart reports it; nothing is auto-resolved or force-pushed. `log.md` uses `merge=union` so appends from two machines both survive.

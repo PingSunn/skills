@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Scripts are in `${CLAUDE_PLUGIN_ROOT}/scripts`. The wiki is `${PS_WIKI_DIR:-$HOME/ps-wiki}`; state is in `${PS_WIKI_STATE:-$HOME/.pingsunn-kit/ps-wiki}`.
 
-- **Sync now:** `bash "${CLAUDE_PLUGIN_ROOT}/scripts/sync.sh" push` (commit, rebase on the remote, push).
+- **Sync now:** `bash "${CLAUDE_PLUGIN_ROOT}/scripts/sync.sh" push` (rebuild `index.md`, commit, rebase on the remote, push).
 - **Status:** `git -C <wiki> status -sb`, the last 3 commits, and the `sync-error` file in the state folder if it exists.
 - **Background job:** installed by `/ps-wiki:setup`. After a plugin update, rerun `bash "${CLAUDE_PLUGIN_ROOT}/scripts/setup.sh" launchd` so the job uses the new scripts; `bash "${CLAUDE_PLUGIN_ROOT}/scripts/install-launchd.sh" uninstall` removes it.
 
