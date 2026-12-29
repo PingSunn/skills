@@ -26,10 +26,6 @@ QA and CI start together.
 3. **Otherwise** spawn a fresh QA sub-agent at once, on the QA model, with the [fixed brief](qa.md#the-brief) and nothing added to it. Wait for CI at the same time (runtime file: *wait for CI*).
 4. When both have passed on the current head commit, finish with `worker_done`: the pull request URL, the verdict, the CI result, and anything the owner should check by hand. The Orchestrator tells the owner.
 
-## Public repositories
-
-A pull request's title and body keep a public edit history, so check them **before** they are sent. Before `gh pr create`, and before any `gh pr edit` of a title or body, run `gh repo view --json visibility` in the Repo. Unless it says `PRIVATE` or `INTERNAL`, check the text (runtime file: *check a title and body*). When the script fails, fix the text; never send it as it is.
-
 ## Fix Loop
 
 - A CI failure counts as a `blocker` finding. Wait for the round's verdict, then fix everything in one push.
