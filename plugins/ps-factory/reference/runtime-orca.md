@@ -70,7 +70,7 @@ A Story Lead's brief goes on with the Story Notes path, `Worker agent: <claude|c
 ## Agent and models
 
 - **Agent.** `Agent` under `## Workers` in the Project Policy. `auto` means the agent you run as (Claude Code → `claude`, Codex → `codex`). Record the result in the Story Notes and keep it for the whole Story; never pass `auto` to Orca. To switch a Story at the owner's request, let its Lead finish what it is doing, then start a new one in the same workspace with a resume brief.
-- **Claude models**, unless `## Claude Workers` says otherwise: Story Lead `opus`, or `sonnet` for a Story you expect to stay under about 300 changed lines; Dev and QA `sonnet`; Final QA `sonnet` after an `opus` Lead and `opus` after a `sonnet` Lead. Never start a role on a model above `opus`.
+- **Claude models**, unless `## Claude Workers` says otherwise: Story Lead `opus`, or `sonnet` for a Story you expect to stay under about 300 changed lines; Dev and QA `sonnet`; Final QA `sonnet` after an `opus` Lead and `opus` after a `sonnet` Lead. Never start a role on a model above `opus`. Pass the alias, not a version such as `claude-opus-5-6`: Claude Code resolves it to the latest release it knows.
 - **Codex models:** pass the role's line in `## Codex Workers` as `--model`, or omit the flag when there is none. The Final QA still needs a model other than the Lead's: use its line, or a `claude` worker; with neither, ask the owner.
 - The Story Lead must be able to spawn sub-agents. If its host cannot, it finishes with `Final QA needed`, and the Orchestrator starts every QA round as a worker.
 - ps-factory must be installed for the chosen agent on the machine that runs the worker.
