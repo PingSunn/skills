@@ -27,7 +27,8 @@ Set up a Workspace for the factory once, on the machine the factory will run on.
      | a heading `## Models` or `## Codex Models` | `## Claude Workers` or `## Codex Workers` |
      | nothing | `Story Lead, Story under about 300 lines`, `Heavy builders at a time per host`, and per Repo `## CI` |
 
-     A model line that only repeats an old default (`claude-opus-5-5`, `claude-sonnet-5-5`) becomes the new default; keep one the owner chose, unless it is above `opus`.
+     A model line that only repeats an old default (`claude-opus-5-5`, `claude-sonnet-5-5`) becomes the new default; keep the model the owner chose, unless it is above `opus`.
+   - **Pinned Claude versions**, in a policy of any age. A `## Claude Workers` line that names a version (`claude-sonnet-5-6`) becomes its alias (`sonnet`), so the role follows new releases. Show the owner the change with the rest; keep a pin only when they ask for it.
    - Commit each Repo's `policy.md` through that Repo's normal branch rules. `workspace.md` is not in any repository; tell the owner it lives only on this machine.
 2. **State folder.** Create `~/.pingsunn-kit/ps-factory/<workspace>/stories/` if it is missing; it holds one Story Notes file per Story. Then look at what an older version left there:
    - **`ledger.md`, `decisions.md`, `archive.md`, `tmp/`, and Story Notes without a `- Status:` line.** Nothing reads them any more (open Stories in `ledger.md`: see *Update an older policy*). Leave them as history, or delete them if the owner asks.

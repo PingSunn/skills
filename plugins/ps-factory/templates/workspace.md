@@ -19,7 +19,7 @@ Story pull requests merge in this order, top first. Paths are relative to this f
 
 ## Claude Workers
 
-Claude model per role. Delete a line to use the default shown here. Nothing above `opus`.
+Claude model per role, as an alias (`opus`, `sonnet`), never a pinned version, so each role runs on the latest release. Delete a line to use the default shown here. Nothing above `opus`.
 
 - Story Lead: `opus`
 - Story Lead, Story under about 300 lines: `sonnet`

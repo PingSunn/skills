@@ -1,7 +1,7 @@
 {
   "name": "ps-factory",
   "description": "Run coding work as an agent team on Orca: an Orchestrator you talk to, one Story Lead per Story that plans, builds and opens the pull request, and a fresh QA per review round. You merge.",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "author": {
     "name": "PingSunn"
   },
