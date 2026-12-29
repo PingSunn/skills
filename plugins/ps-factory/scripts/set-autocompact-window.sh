@@ -44,6 +44,7 @@ if [ -z "$stale" ]; then
 fi
 
 echo "Above the recommended $target tokens in $settings:"
+# shellcheck disable=SC2001
 sed 's/^/  /' <<<"$stale"
 [ "$check" -eq 1 ] && exit 1
 

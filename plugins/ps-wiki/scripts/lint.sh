@@ -65,32 +65,21 @@ for l in os.environ.get("LINT_LINKS", "").splitlines():
         add("broken links", f"{m.group(2)}:{m.group(3)}", m.group(4) or "leftover wikilink")
 
 wiki_pages = md_files("wiki")
-sources = md_files("sources")
-
-index_path = os.path.join(root, "index.md")
-indexed = set()
-if os.path.exists(index_path):
-    for l in lines_of(index_path):
-        for m in re.finditer(r"\[[^\]\n]*\]\(<?([^)\s>]+)>?\)", l):
-            t = m.group(1).split("#", 1)[0]
-            indexed.add(os.path.normpath(os.path.join(root, t)))
-for p in wiki_pages:
-    if os.path.normpath(p) not in indexed:
-        add("pages missing from index.md", rel(p))
-
+types = ["project", "hardware", "decision", "lesson", "preference"]
 common = ["type", "summary", "created", "updated"]
 extra = {
     "project": ["status"],
-    "source": ["status"],
     "decision": ["project", "date"],
     "lesson": ["project", "date", "severity"],
 }
-for p in wiki_pages + sources:
+for p in wiki_pages:
     fm = frontmatter(p)
     if fm is None:
         add("frontmatter missing keys", rel(p), "no frontmatter")
         continue
     need = common + extra.get(fm.get("type", ""), [])
+    if fm.get("type") and fm["type"] not in types:
+        add("unknown page types", rel(p), fm["type"])
     miss = [k for k in need if not fm.get(k)]
     if miss:
         add("frontmatter missing keys", rel(p), "missing " + ", ".join(miss))
@@ -132,7 +121,7 @@ def credential_value(v):
         return False
     return len(v) >= 12 or (len(v) >= 8 and re.search(r"\d", v) is not None)
 
-for p in wiki_pages + sources + md_files("inbox"):
+for p in wiki_pages + [x for x in [os.path.join(root, "proposed-rules.md")] if os.path.exists(x)]:
     for n, l in enumerate(lines_of(p), 1):
         hit = next((label for label, rx in secrets if re.search(rx, l)), None)
         if hit is None and any(credential_value(m.group(2)) for m in cred.finditer(l)):
@@ -140,13 +129,10 @@ for p in wiki_pages + sources + md_files("inbox"):
         if hit:
             add("secret-looking patterns", f"{rel(p)}:{n}", hit)
 
-for p in md_files("inbox"):
-    fm = frontmatter(p) or {}
-    c = parse_date(fm.get("created", ""))
-    if c is None:
-        add("old Drafts in inbox", rel(p), "malformed Draft: no frontmatter or no valid created")
-    elif (today - c).days > 14:
-        add("old Drafts in inbox", rel(p), f"created {c} ({(today - c).days} days ago)")
+for p in wiki_pages:
+    n = len(lines_of(p)) - 1
+    if (frontmatter(p) or {}).get("type") == "project" and n > 150:
+        add("project pages over 150 lines", rel(p), f"{n} lines")
 
 for p in wiki_pages:
     fence = re.compile(r"^\s*(```|~~~)")

@@ -11,21 +11,21 @@ Claude Code plugins I wrote. Add the marketplace once, then install the ones you
 | --- | --- |
 | [ps-factory](#ps-factory) | Runs coding work as an agent team on Orca, from one chat. |
 | [ps-figcraft](#ps-figcraft) | Turns `!fix` comments in a FigCraft file into design fixes, code and a pull request. |
-| [ps-wiki](#ps-wiki) | Runs an LLM-maintained personal wiki (second brain) in a git repo: context and milestone hooks, ingest/query/lint/log skills, automatic sync. |
+| [ps-wiki](#ps-wiki) | Runs an LLM-maintained personal wiki (second brain) in a git repo: sessions load its context and write lessons back, a weekly consolidation proposes rules, automatic sync. |
 | [ps-linear](#ps-linear) | Triages the Linear inbox: each new ask, what the code already says, and a proposed answer. |
 
 ## ps-factory
 
-You describe work in one chat. ps-factory splits it into Stories and Slices, builds each Slice in its own workspace and pull request, checks each one with a fresh QA agent, and hands you one Story pull request to review at the end.
+You describe work in one chat. ps-factory gives each Story to one agent that plans it, builds it in its own workspace and opens a pull request, has a fresh QA agent check it while CI runs, and tells you once when it is ready for you to review and merge.
 
-![ps-factory agent team: Owner, Orchestrator, a Manager per Story, a Lead Dev per Slice, Dev and QA sub-agents](docs/ps-factory/agent-team.png)
+![ps-factory agent team: Owner, Orchestrator, a Story Lead per Story, Dev and QA sub-agents, and a Final QA when needed](docs/ps-factory/agent-team.png)
 
 ### Quick start
 
 1. Install with `user` or `project` scope ([why](#install-scopes)): `/plugin install ps-factory@pingsunn-skills`.
 2. Open a Claude Code chat in your project's main checkout, in Orca.
 3. Run `/ps-factory:init` once, in a repo or in a folder that holds several repos. It writes the Project Policy (`.pingsunn-kit/ps-factory/policy.md`, plus `workspace.md` for a folder of repos), creates the state folder, sets the auto-compact point in `~/.claude/settings.json` (with your OK), checks that `gh` can open pull requests, and adds the repo to Orca.
-4. Run `/ps-factory:run` and describe the work, in Thai or English.
+4. Run `/ps-factory:run` and describe the work, in Thai or English. It also works in an Orca bot's chat: name the project there.
 
 | Command | What it does |
 | --- | --- |
@@ -34,18 +34,46 @@ You describe work in one chat. ps-factory splits it into Stories and Slices, bui
 
 ### How one Story runs
 
-![How one Story runs: route, plan, build and check each Slice, merge Slice PRs, Story QA, merge the Story PR](docs/ps-factory/story-flow.png)
+![How one Story runs: route, plan, build and open the PR, QA and CI at the same time, one notification, you merge](docs/ps-factory/story-flow.png)
 
-- **You merge.** Slice pull requests go into the Story Branch, the Story pull request into your Target Branch, and both wait for you unless the Project Policy says otherwise.
-- **QA is fresh every round.** Only `blocker` and `should-fix` findings fail a Slice. After 3 failed rounds the Manager decides and the Orchestrator tells you what it decided. After 3 failed Story QA rounds, you decide.
-- **The Story PR is a draft from the start**, so you can follow progress in one place. The Story Branch takes in the Target Branch whenever another Story lands.
-- **Several repos, one chat.** Run the factory in a folder of repos and one Story can change several of them: one Manager, a Story Branch and Story pull request per repo, merged in the order you set in `workspace.md`.
-- **Nothing is lost on `/clear`.** State lives in `~/.pingsunn-kit/ps-factory/<workspace>/`. The plugin's SessionStart hook restores it after `/clear`, compaction or resume. When the Orchestrator says `Checkpoint: safe to /clear.`, clearing it is safe.
-- **Usage stays in your hands.** There is no limit on open Stories, but the Orchestrator tells you the count each time. Adding Slices beyond the plan needs your OK.
+- **You merge.** No agent merges a pull request. You hear about each one once, when QA and CI have both passed.
+- **One Story, one branch, one pull request.** A Story is split into Slices, each with its own pull request, only when it spans repos or has parts that are really built at the same time. A Slice that depends on another does not wait for your merge; it starts from the other one's branch.
+- **QA is fresh every round and runs beside CI.** Later rounds check only what changed. Only `blocker` and `should-fix` findings fail a round. After 3 failed rounds, you decide. A Story with Slices, or one that touches money, gets its final check from a separate agent on another model.
+- **Questions reach you directly.** A Story Lead asks the agent you are talking to, and waits for your answer.
+- **Several repos, one chat.** Run the factory in a folder of repos and one Story can change several of them, with a branch and a pull request per repo, merged in the order you set in `workspace.md`.
+- **Bot or ordinary session.** In a bot's chat, each Story is an Item, and your review or merge wakes the bot. An ordinary session has no Items and nothing wakes it, so it looks at the open pull requests when you write.
+- **Nothing is lost on `/clear`.** Each Story has its notes in `~/.pingsunn-kit/ps-factory/<workspace>/stories/`. The plugin's SessionStart hook points back to them after `/clear`, compaction or resume.
+- **Private names stay out of public pull requests.** List them in `~/.pingsunn-kit/ps-factory/private-terms.txt` on the machine the factory runs on, one term per line (`#` starts a comment line). The Story Lead checks each title and body against it before sending them to a public repo. You write the file; the plugin never creates it, and without it nothing is checked.
+- **Usage stays in your hands.** By default 2 agents build at a time on one machine and other Stories wait in a queue. Change it in the Project Policy.
 
 Roles, rules and the reasons behind them: [CONTEXT.md](plugins/ps-factory/CONTEXT.md), [roles/](plugins/ps-factory/roles) and [docs/adr/](plugins/ps-factory/docs/adr).
 
-**Upgrading from an older ps-factory?** Run `/ps-factory:init` once in each project: it removes the old `npx skills` hook from `~/.claude/settings.json` and moves `.ps-factory/` and `~/.ps-factory/` to their new place under `.pingsunn-kit/ps-factory/`. Stories started on 0.1.x do not resume on 0.2.0. On 0.3.0, `/ps-factory:init` migrates the state to the Workspace format ([ADR 0014](plugins/ps-factory/docs/adr/0014-workspace-of-repos.md)) with your OK.
+**Upgrading to 0.5.0?** Finish or close your open Stories first: a Story that has a Manager cannot continue under 0.5.0. Then run `/ps-factory:init` once in each project to update its Project Policy: the merging rules go away, `Manager` becomes `Story Lead`, `Lead Dev` goes away, `Slice QA` and `Story QA` become `QA` and `Final QA`. Until you do, the factory ignores the old lines and uses the defaults ([ADR 0016](plugins/ps-factory/docs/adr/0016-two-levels-story-lead.md)).
+
+On a much older version, `/ps-factory:init` also removes the old `npx skills` hook from `~/.claude/settings.json` and moves `.ps-factory/` and `~/.ps-factory/` to their new place under `.pingsunn-kit/ps-factory/`.
+
+### Run the factory on another machine
+
+The whole factory runs on one machine: the Orchestrator, its workers, the workspaces and the Story Notes. That can be a headless Orca server, with your laptop paired to it as the screen. Open the chat on that server and run `/ps-factory:run` there. Starting workers on another machine from a laptop chat (`--on`) is not supported.
+
+Set these up on that machine, and run each check in an Orca terminal **on it**, because that is where the agents run:
+
+| Needed | Check |
+| --- | --- |
+| Orca server running | `orca status --environment local` says `runtimeState: ready`. Without a desktop login, `orca serve` needs `ORCA_SERVE_RUNTIME=orcad` (see `orca serve --help`) |
+| The shell is not pointed at another Orca | `echo "${ORCA_ENVIRONMENT:-none}"` prints `none` |
+| Tools for the hooks and scripts | `command -v git gh jq python3` prints four paths |
+| Each repo cloned and registered | `orca repo list` shows it; add one with `orca repo add --path <repo>` |
+| Agent signed in, git can fetch and push | `orca vm env doctor --path <repo>` reports 0 failed |
+| Codex signed in, if you use it | `orca agent models --agent codex` lists models |
+| `gh` can open pull requests | `gh auth status`, then `gh repo view --json viewerPermission` in the repo |
+| Plugins, in `user` or `project` scope | `claude plugin list` shows `ps-factory` 0.5.1 or later, and `ps-wiki` if you use it |
+| The wiki checkout and its sync, if you use ps-wiki | `/ps-wiki:setup`: its last step runs `setup.sh check`, where `remote`, `launchd` and `last-sync` must be `ok`. Without a desktop login it prints one `sudo` command for you to run |
+| The project set up for the factory | `/ps-factory:init` |
+
+Run the checks again after the machine restarts: a sign-in kept in the macOS login keychain may not be readable until someone logs in.
+
+**Moving a project to that machine.** Finish or close its open Stories where they started: their notes name workspaces and workers of that machine. The repo policies come with the clone. For a folder of repos, copy `.pingsunn-kit/ps-factory/workspace.md` over too, since it is in no repo. `Heavy builders at a time per host` counts for one project, so lower it if several projects or people share the machine.
 
 ## ps-figcraft
 
@@ -95,7 +123,7 @@ claude plugin install ps-factory@pingsunn-skills --scope local
 | `project` | `<repo>/.claude/settings.json`, committed | Everyone who works in the repo, in every checkout and worktree | The team should share it. Also add the marketplace with `--scope project`, so teammates can install it. |
 | `local` | `<repo>/.claude/settings.local.json`, gitignored | You, in this one checkout | You want to try it in one repo without telling the team. |
 
-For **ps-factory**, use `user` or `project`. Managers and Lead Devs run in new worktrees, and a new worktree does not get the gitignored `settings.local.json`, so with `local` the workers would not see the plugin or its hook.
+For **ps-factory**, use `user` or `project`. Story Leads run in new worktrees, and a new worktree does not get the gitignored `settings.local.json`, so with `local` the workers would not see the plugin or its hook.
 
 Uninstall, disable or update with `claude plugin uninstall|disable|update <plugin> --scope <scope>`, using the scope you installed it in.
 
@@ -140,23 +168,26 @@ Keeps a personal wiki in the [LLM-wiki pattern](https://gist.github.com/karpathy
 
 | Hook | What it does |
 | --- | --- |
-| SessionStart | Pulls, then adds the wiki rules, the current project's page summary and its `## Agent rules`, the number of Drafts waiting in the Inbox, and any sync error to the context. Global agent rules (`wiki/agent-rules.md`) come in through the `~/.claude/CLAUDE.md` import instead (no 10,000-character hook cap); the hook warns when that import is missing. |
-| UserPromptSubmit | Points Claude at `ps-wiki:ingest` or `ps-wiki:log` when you share a link to keep or say "remember this". |
-| PostToolUse | Notes milestones (commit, PR, merge, deploy) for write-back. |
-| Stop | Commits the wiki; hands Claude any milestone not yet written back. |
-| PreCompact | Keeps a "Not yet in the wiki" list through compaction; starts a background Capture. |
-| SessionEnd | Pushes in the background; starts a background Capture. |
+| SessionStart | Pulls, then adds the wiki rules, the current project's page summary and its `## Agent rules`, and any sync error to the context. After a compaction it also starts a background Capture. Global agent rules (`wiki/agent-rules.md`) come in through the `~/.claude/CLAUDE.md` import instead (no 10,000-character hook cap); the hook warns when that import is missing. |
+| SessionEnd | Starts a background Capture, then commits and pushes in the background. |
 
-Capture runs `claude -p` over the part of the session transcript not yet captured and writes Drafts into the wiki's `inbox/` (see ADR 0003 and 0004). It skips Orca bot sessions, ps-factory Manager and Lead Dev sessions, sessions inside the wiki, and sessions with too few prompts. Environment variables:
+Capture runs `claude -p` over the part of the session transcript not yet captured and writes lessons, decisions and facts straight into the wiki, one commit per Capture ([ADR 0006](plugins/ps-wiki/docs/adr/0006-direct-capture-two-hooks-weekly-consolidation.md)). Undo one with `git revert`. Rule candidates are the only thing that waits for you: they go to `proposed-rules.md`. Capture skips Orca bot sessions, ps-factory Story Lead and Final QA sessions (and Manager and Lead Dev sessions from before ps-factory 0.5.0), sessions inside the wiki, and sessions with too few prompts. Environment variables:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PS_WIKI_CAPTURE_MODEL` | `sonnet` | Model the Capture uses. |
 | `PS_WIKI_CAPTURE_MIN_PROMPTS` | `3` | Minimum prompts you typed in the unread part before a Capture runs. |
 
-Skills: `/ps-wiki:setup`, `/ps-wiki:ingest`, `/ps-wiki:query`, `/ps-wiki:lint`, `/ps-wiki:log`, `/ps-wiki:review`, `/ps-wiki:sync`.
+| Skill | What it does |
+| --- | --- |
+| `/ps-wiki:log` | Writes a decision, lesson, fact or a project's current state. |
+| `/ps-wiki:query` | Answers a question from the wiki, with links. |
+| `/ps-wiki:consolidate` | Merges duplicate lessons, supersedes stale ones, proposes a rule when a lesson recurs in two or more sessions, and goes through `proposed-rules.md` with you. Meant to run weekly; the plugin does not schedule it. |
+| `/ps-wiki:lint` | Runs `scripts/lint.sh` (broken links, frontmatter, project pages over 150 lines, stale projects, near-duplicate names, secret-looking patterns, long Agent rules) and adds judgement checks. |
+| `/ps-wiki:sync` | Syncs now, or shows the sync status. |
+| `/ps-wiki:setup` | Sets up or repairs a machine. |
 
-Drafts proposed from sessions wait in the wiki's `inbox/` and never change a page by themselves. `/ps-wiki:review` goes through them one by one (approve, edit or reject) and Promotes the approved ones into their pages. `scripts/lint.sh` reports wiki health (broken links, pages missing from `index.md`, missing frontmatter keys, stale active projects, near-duplicate names, secret-looking patterns, old Drafts, long Agent rules); it only reports, and `--strict` exits non-zero when it finds anything. `/ps-wiki:lint` runs it and adds the judgement checks.
+`index.md` is generated from page frontmatter on every sync; do not edit it.
 
 The wiki replaces Claude Code's auto-memory. The plugin does not change your settings: set `autoMemoryEnabled` to `false` yourself.
 

@@ -40,35 +40,36 @@ else
   fi
 fi
 
+reset="your memory was just reset ($source). Re-read the ps-factory:run skill and your role file"
+
 if [ -n "$root" ]; then
   workspace=$(basename "$root")
-  state="$HOME/.pingsunn-kit/ps-factory/$workspace"
-  [ -f "$state/ledger.md" ] || exit 0
-  ctx="ps-factory: this is the root of Workspace '$workspace'. If this session is a ps-factory role, your memory was just reset ($source). Re-read the ps-factory:run skill and your role file. The Orchestrator continues from 'On start' using the state below. A Manager (its brief names its Story) continues from 'Resume' using its Story Notes at $state/stories/<story>.md. Otherwise ignore this note.
+  stories="$HOME/.pingsunn-kit/ps-factory/$workspace/stories"
+  [ -d "$stories" ] || exit 0
+  open=
+  for notes in "$stories"/*.md; do
+    [ -f "$notes" ] || continue
+    status=$(grep -m1 '^- Status:' "$notes") || continue
+    status=${status#- Status:}
+    status=${status# }
+    case "$status" in closed*) continue ;; esac
+    open="$open
+- $(basename "$notes" .md): $status ($notes)"
+  done
+  ctx="ps-factory: this is the root of Workspace '$workspace'. If this session is the ps-factory Orchestrator, $reset, then continue from 'On start'. Otherwise ignore this note.
 
-## Story Ledger ($state/ledger.md)
-$(cat "$state/ledger.md")"
-  if [ -f "$state/decisions.md" ]; then
-    ctx="$ctx
-
-## Last 20 decisions ($state/decisions.md)
-$(grep -E '^- ' "$state/decisions.md" | tail -n 20)"
-  fi
+## Open Stories
+${open:-
+none}"
 else
-  state="$HOME/.pingsunn-kit/ps-factory/$(basename "$worktree")"
   branch=$(git -C "$cwd" branch --show-current 2>/dev/null)
   case "$branch" in
-    feat/*--*) story=${branch#feat/}; slice=${story#*--}; story=${story%%--*} ;;
+    feat/*) story=${branch#feat/}; story=${story%%--*} ;;
     *) exit 0 ;;
   esac
-  notes="$state/stories/$story.md"
+  notes="$HOME/.pingsunn-kit/ps-factory/$(basename "$worktree")/stories/$story.md"
   [ -f "$notes" ] || exit 0
-  line=$(grep -F -- "$branch" "$notes")
-  [ -n "$line" ] || exit 0
-  ctx="ps-factory: this is the worktree of Slice '$slice' of Story '$story'. If this session is its ps-factory Lead Dev, your memory was just reset ($source). Re-read the ps-factory:run skill and your Lead Dev role file. Your Slice as the Manager's Story Notes record it is below; run \`git log\` and \`git diff origin/feat/$story\` to see what you have already built, then continue. Otherwise ignore this note.
-
-## Slice line ($notes)
-$line"
+  ctx="ps-factory: this is a workspace of Story '$story', on branch '$branch'. If this session is its ps-factory Story Lead, $reset, then continue from 'Resume' using your Story Notes at $notes. If it is a ps-factory QA, re-read your role file and your brief instead. Otherwise ignore this note."
 fi
 
 jq -n --arg c "$ctx" '{hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $c}}'

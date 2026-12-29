@@ -1,6 +1,6 @@
 # ps-factory Repo Policy
 
-The Repo-level rules for a Repo in a multi-Repo Workspace. Merging, limits and workers come from the Workspace's `workspace.md`.
+The Repo-level rules for a Repo in a multi-Repo Workspace. Limits and workers come from the Workspace's `workspace.md`.
 
 ## Branches
 
@@ -8,10 +8,14 @@ The Repo-level rules for a Repo in a multi-Repo Workspace. Merging, limits and w
 
 ## Checks
 
-Commands every Lead Dev runs before a review request, and every QA runs when checking:
+Commands the Story Lead runs before asking for review, and every QA runs when checking:
 
 - `<lint command>`
 - `<test command>`
+
+## CI
+
+- CI starts: `with QA` <!-- with QA | after QA: only where this Repo's CI cannot run beside QA -->
 
 ## Project notes
 

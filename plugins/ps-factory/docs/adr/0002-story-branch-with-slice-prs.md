@@ -1,5 +1,7 @@
 # Story Branch with Slice pull requests
 
+Amended by [ADR 0016](0016-two-levels-story-lead.md): most Stories have no Slices, and the owner merges every pull request.
+
 Extended by [ADR 0010](0010-story-branch-sync-and-draft-story-pr.md): the Story Branch follows the Target, and the Story pull request opens as a draft.
 
 Amended by [ADR 0014](0014-workspace-of-repos.md): a Story has one Story Branch per Repo it touches, and the Manager no longer works in a Story worktree.
