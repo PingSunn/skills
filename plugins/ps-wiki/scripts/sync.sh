@@ -42,7 +42,7 @@ rebase_on_remote() {
 
 push_remote() {
   local branch
-  branch=$(wiki_git symbolic-ref --quiet --short HEAD) || return 1
+  branch=$(wiki_git symbolic-ref --quiet --short HEAD) || { sync_error_set "detached HEAD"; return 1; }
   [ -z "$(wiki_git rev-list "origin/$branch..HEAD" 2>/dev/null)" ] && return 0
   wiki_git push -q origin "$branch" >/dev/null 2>&1 || { sync_error_set "git push failed"; return 1; }
 }
@@ -52,5 +52,4 @@ case "$mode" in
   pull) commit_local "$summary" && rebase_on_remote && commit_local && sync_error_clear ;;
   push) commit_local "$summary" && rebase_on_remote && commit_local && push_remote && sync_error_clear ;;
   *) echo "usage: sync.sh commit|pull|push [summary]" >&2; exit 2 ;;
-esac
-exit 0
+esac || { echo "wiki not synced: $(sync_error_get)" >&2; exit 1; }

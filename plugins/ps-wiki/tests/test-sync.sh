@@ -80,6 +80,19 @@ bash "$SANDBOX/sync-short.sh" push
 assert_eq "a killed holder leaves no lock behind" "$(local_head)" "$(remote_head)"
 assert_eq "and the edit is committed" "" "$(git -C "$PS_WIKI_DIR" status --porcelain)"
 
+git -C "$SANDBOX/other" pull -q
+page "$SANDBOX/other/wiki/lessons/clash.md" lesson "Theirs"
+PS_WIKI_DIR="$SANDBOX/other" PS_WIKI_STATE="$SANDBOX/state2" bash "$SCRIPTS/sync.sh" push
+page "$PS_WIKI_DIR/wiki/lessons/clash.md" lesson "Ours"
+out="$(bash "$SCRIPTS/sync.sh" push 2>&1)"; rc=$?
+assert_eq "a conflict fails the sync" "1" "$rc"
+assert_contains "and says why" "hit a conflict" "$out"
+assert_eq "and keeps the local version" "0" "$(grep -q Ours "$PS_WIKI_DIR/wiki/lessons/clash.md"; echo $?)"
+git -C "$PS_WIKI_DIR" merge -q -X ours "origin/$(git -C "$PS_WIKI_DIR" symbolic-ref --short HEAD)" >/dev/null
+bash "$SCRIPTS/sync.sh" push; rc=$?
+assert_eq "after a merge by hand the sync succeeds" "0" "$rc"
+assert_eq "and clears the error" "no" "$([ -f "$PS_WIKI_STATE/sync-error" ] && echo yes || echo no)"
+
 BIN="$SANDBOX/launchd-bin"
 mkdir -p "$BIN" "$SANDBOX/fakebin"
 cat > "$SANDBOX/fakebin/launchctl" <<'FAKE'
