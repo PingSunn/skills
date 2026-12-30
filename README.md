@@ -10,9 +10,7 @@ Claude Code plugins I wrote. Add the marketplace once, then install the ones you
 | Plugin | What it does |
 | --- | --- |
 | [ps-factory](#ps-factory) | Runs coding work as an agent team on Orca, from one chat. |
-| [ps-figcraft](#ps-figcraft) | Turns `!fix` comments in a FigCraft file into design fixes, code and a pull request. |
 | [ps-wiki](#ps-wiki) | Runs an LLM-maintained personal wiki (second brain) in a git repo: sessions load its context and write lessons back, a weekly consolidation proposes rules, automatic sync. |
-| [ps-linear](#ps-linear) | Triages the Linear inbox: each new ask, what the code already says, and a proposed answer. |
 
 ## ps-factory
 
@@ -74,37 +72,16 @@ Run the checks again after the machine restarts: a sign-in kept in the macOS log
 
 **Moving a project to that machine.** Finish or close its open Stories where they started: their notes name workspaces and workers of that machine. The repo policies come with the clone. For a folder of repos, copy `.pingsunn-kit/ps-factory/workspace.md` over too, since it is in no repo. `Heavy builders at a time per host` counts for one project, so lower it if several projects or people share the machine.
 
-## ps-figcraft
-
-Three commands that turn comments in a FigCraft file into work. A comment counts when it starts with `!fix`.
-
-| Command | What it does |
-| --- | --- |
-| `/ps-figcraft:fix` | Fixes the design in FigCraft from open `!fix` threads and replies with what changed. Asks before touching a variable or component used elsewhere. Leaves resolving to you. |
-| `/ps-figcraft:code` | Makes the code match the fixed threads on a new branch and stops at the commit. |
-| `/ps-figcraft:to-pr` | Opens a pull request with before and after screenshots of the real pages. |
-
-Install: `/plugin install ps-figcraft@pingsunn-skills`. FigCraft must run with `--control 41871` and its MCP server attached (`figcraft-cli mcp --attach 41871`).
-
-## ps-linear
-
-One skill, `/ps-linear:inbox`. It also fires when you say "อ่าน inbox linear" or ask what is new in Linear. It reads each new mention or reply in full, checks the code behind it, and lists every ask with a proposed answer. It replies on Linear only after you decide.
-
-Install: `/plugin install ps-linear@pingsunn-skills`. Needs a Linear MCP server connected.
-
 ## Codex in Orca
 
-Add the same marketplace and install either plugin in the Codex profile Orca uses.
+Add the same marketplace and install ps-factory in the Codex profile Orca uses.
 
 ```sh
 codex plugin marketplace add PingSunn/skills
 codex plugin add ps-factory@pingsunn-skills
-codex plugin add ps-figcraft@pingsunn-skills
 ```
 
 Start a new Codex session. Invoke `$ps-factory:init` and choose `auto` for the Project Policy worker agent. New Stories use the Orchestrator’s current client. Existing Stories use their recorded agent until you request a switch. Set `Agent: claude` or `Agent: codex` to use a fixed default for new Stories. Use the `## Claude Workers` and `## Codex Workers` sections to configure models by role for each client. Review the SessionStart hook with `/hooks`, then invoke `$ps-factory:run`. Install the factory in the Codex profile used by Orca workers too.
-
-Attach FigCraft MCP to the Codex session before invoking `$ps-figcraft:fix`, `$ps-figcraft:code`, or `$ps-figcraft:to-pr`. Existing FigCraft mappings and comment state carry over between clients.
 
 ## Install scopes
 
@@ -142,21 +119,18 @@ Not published here; install them from their authors.
 
 | Skill | Source |
 | --- | --- |
-| ask-matt, code-review, diagnosing-bugs, domain-modeling, grill-me, grill-with-docs, grilling, handoff, implement, improve-codebase-architecture, resolving-merge-conflicts, retro, tdd, to-questionnaire, to-spec, to-tickets, triage, wayfinder, writing-for-agents | [mattpocock/skills](https://github.com/mattpocock/skills) |
+| grilling, grill-me, grill-with-docs, domain-modeling, diagnosing-bugs, improve-codebase-architecture, triage, code-review, tdd, to-spec, to-tickets, implement, wayfinder, research, prototype, retro, handoff, writing-for-agents | [mattpocock/skills](https://github.com/mattpocock/skills) |
 | scrutinize | [thananon/9arm-skills](https://github.com/thananon/9arm-skills) |
 | stack-diagram | [caru-ini/stack-diagram](https://github.com/caru-ini/stack-diagram) |
 | modern-web-guidance | [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance) |
-| defuddle, json-canvas, obsidian-bases, obsidian-cli, obsidian-markdown | [kepano/obsidian-skills](https://github.com/kepano/obsidian-skills) |
 | find-skills | [vercel-labs/skills](https://github.com/vercel-labs/skills) |
-| shadcn | [shadcn/ui](https://github.com/shadcn-ui/ui) |
-| impeccable | Impeccable |
-| diagram-design | diagram-design |
-| reverse-engineer-anything | [morluto/rea](https://github.com/morluto/rea) |
-| ui-ux-pro-max | ui-ux-pro-max |
-| caveman | caveman (Claude Code plugin) |
-| orca-cli | bundled with Orca |
-| teach | source not recorded |
-| herdr | bundled with Herdr |
+| shadcn | [shadcn-ui/ui](https://github.com/shadcn-ui/ui) |
+| ui-ux-pro-max | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) |
+| use-railway | [railwayapp/railway-skills](https://github.com/railwayapp/railway-skills) |
+| diagram-design | [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design) |
+| impeccable | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) (`npx impeccable install`) |
+| orca-cli, orca-computer-use, orchestration | bundled with Orca |
+| ponytail | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) (Claude Code plugin) |
 
 ## ps-wiki
 

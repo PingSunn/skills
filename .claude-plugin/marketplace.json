@@ -8,11 +8,6 @@
   },
   "plugins": [
     {
-      "name": "ps-figcraft",
-      "source": "./plugins/ps-figcraft",
-      "description": "Turn FigCraft comments into design fixes, code changes and pull requests."
-    },
-    {
       "name": "ps-factory",
       "source": "./plugins/ps-factory",
       "description": "Run coding work as an agent team on Orca: an Orchestrator you talk to, one Story Lead per Story that plans, builds and opens the pull request, and a fresh QA per review round. You merge."
@@ -21,11 +16,6 @@
       "name": "ps-wiki",
       "source": "./plugins/ps-wiki",
       "description": "Keep an LLM-maintained personal wiki (second brain) in git: sessions load its context and write lessons, decisions and facts back on their own, a weekly consolidation turns recurring lessons into rule proposals, and the wiki syncs to git by itself."
-    },
-    {
-      "name": "ps-linear",
-      "source": "./plugins/ps-linear",
-      "description": "Triage the Linear inbox: each new ask, what the code already says, and a proposed answer."
     }
   ]
 }
