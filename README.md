@@ -4,93 +4,23 @@ Claude Code plugins I wrote. Add the marketplace once, then install the ones you
 
 ```text
 /plugin marketplace add PingSunn/skills
-/plugin install ps-factory@pingsunn-skills
+/plugin install ps-wiki@pingsunn-skills
 ```
 
 | Plugin | What it does |
 | --- | --- |
-| [ps-factory](#ps-factory) | Runs coding work as an agent team on Orca, from one chat. |
 | [ps-wiki](#ps-wiki) | Runs an LLM-maintained personal wiki (second brain) in a git repo: sessions load its context and write lessons back, a weekly consolidation proposes rules, automatic sync. |
 
-## ps-factory
-
-You describe work in one chat. ps-factory gives each Story to one agent that plans it, builds it in its own workspace and opens a pull request, has a fresh QA agent check it while CI runs, and tells you once when it is ready for you to review and merge.
-
-![ps-factory agent team: Owner, Orchestrator, a Story Lead per Story, Dev and QA sub-agents, and a Final QA when needed](docs/ps-factory/agent-team.png)
-
-### Quick start
-
-1. Install with `user` or `project` scope ([why](#install-scopes)): `/plugin install ps-factory@pingsunn-skills`.
-2. Open a Claude Code chat in your project's main checkout, in Orca.
-3. Run `/ps-factory:init` once, in a repo or in a folder that holds several repos. It writes the Project Policy (`.pingsunn-kit/ps-factory/policy.md`, plus `workspace.md` for a folder of repos), creates the state folder, sets the auto-compact point in `~/.claude/settings.json` (with your OK), checks that `gh` can open pull requests, and adds the repo to Orca.
-4. Run `/ps-factory:run` and describe the work, in Thai or English. It also works in an Orca bot's chat: name the project there.
-
-| Command | What it does |
-| --- | --- |
-| `/ps-factory:init` | Sets up a project. Safe to run again: it shows the current policy and changes only what you pick. |
-| `/ps-factory:run` | Starts the Orchestrator. Every instruction goes through it. |
-
-### How one Story runs
-
-![How one Story runs: route, plan, build and open the PR, QA and CI at the same time, one notification, you merge](docs/ps-factory/story-flow.png)
-
-- **You merge.** No agent merges a pull request. You hear about each one once, when QA and CI have both passed.
-- **One Story, one branch, one pull request.** A Story is split into Slices, each with its own pull request, only when it spans repos or has parts that are really built at the same time. A Slice that depends on another does not wait for your merge; it starts from the other one's branch.
-- **QA is fresh every round and runs beside CI.** Later rounds check only what changed. Only `blocker` and `should-fix` findings fail a round. After 3 failed rounds, you decide. A Story with Slices, or one that touches money, gets its final check from a separate agent on another model.
-- **Questions reach you directly.** A Story Lead asks the agent you are talking to, and waits for your answer.
-- **Several repos, one chat.** Run the factory in a folder of repos and one Story can change several of them, with a branch and a pull request per repo, merged in the order you set in `workspace.md`.
-- **Bot or ordinary session.** In a bot's chat, each Story is an Item, and your review or merge wakes the bot. An ordinary session has no Items and nothing wakes it, so it looks at the open pull requests when you write.
-- **Nothing is lost on `/clear`.** Each Story has its notes in `~/.pingsunn-kit/ps-factory/<workspace>/stories/`. The plugin's SessionStart hook points back to them after `/clear`, compaction or resume.
-- **Usage stays in your hands.** By default 2 agents build at a time on one machine and other Stories wait in a queue. Change it in the Project Policy.
-
-Roles, rules and the reasons behind them: [CONTEXT.md](plugins/ps-factory/CONTEXT.md), [roles/](plugins/ps-factory/roles) and [docs/adr/](plugins/ps-factory/docs/adr).
-
-**Upgrading to 0.5.0?** Finish or close your open Stories first: a Story that has a Manager cannot continue under 0.5.0. Then run `/ps-factory:init` once in each project to update its Project Policy: the merging rules go away, `Manager` becomes `Story Lead`, `Lead Dev` goes away, `Slice QA` and `Story QA` become `QA` and `Final QA`. Until you do, the factory ignores the old lines and uses the defaults ([ADR 0016](plugins/ps-factory/docs/adr/0016-two-levels-story-lead.md)).
-
-On a much older version, `/ps-factory:init` also removes the old `npx skills` hook from `~/.claude/settings.json` and moves `.ps-factory/` and `~/.ps-factory/` to their new place under `.pingsunn-kit/ps-factory/`.
-
-### Run the factory on another machine
-
-The whole factory runs on one machine: the Orchestrator, its workers, the workspaces and the Story Notes. That can be a headless Orca server, with your laptop paired to it as the screen. Open the chat on that server and run `/ps-factory:run` there. Starting workers on another machine from a laptop chat (`--on`) is not supported.
-
-Set these up on that machine, and run each check in an Orca terminal **on it**, because that is where the agents run:
-
-| Needed | Check |
-| --- | --- |
-| Orca server running | `orca status --environment local` says `runtimeState: ready`. Without a desktop login, `orca serve` needs `ORCA_SERVE_RUNTIME=orcad` (see `orca serve --help`) |
-| The shell is not pointed at another Orca | `echo "${ORCA_ENVIRONMENT:-none}"` prints `none` |
-| Tools for the hooks and scripts | `command -v git gh jq python3` prints four paths |
-| Each repo cloned and registered | `orca repo list` shows it; add one with `orca repo add --path <repo>` |
-| Agent signed in, git can fetch and push | `orca vm env doctor --path <repo>` reports 0 failed |
-| Codex signed in, if you use it | `orca agent models --agent codex` lists models |
-| `gh` can open pull requests | `gh auth status`, then `gh repo view --json viewerPermission` in the repo |
-| Plugins, in `user` or `project` scope | `claude plugin list` shows `ps-factory` 0.5.1 or later, and `ps-wiki` if you use it |
-| The wiki checkout and its sync, if you use ps-wiki | `/ps-wiki:setup`: its last step runs `setup.sh check`, where `remote`, `launchd` and `last-sync` must be `ok`. Without a desktop login it prints one `sudo` command for you to run |
-| The project set up for the factory | `/ps-factory:init` |
-
-Run the checks again after the machine restarts: a sign-in kept in the macOS login keychain may not be readable until someone logs in.
-
-**Moving a project to that machine.** Finish or close its open Stories where they started: their notes name workspaces and workers of that machine. The repo policies come with the clone. For a folder of repos, copy `.pingsunn-kit/ps-factory/workspace.md` over too, since it is in no repo. `Heavy builders at a time per host` counts for one project, so lower it if several projects or people share the machine.
-
-## Codex in Orca
-
-Add the same marketplace and install ps-factory in the Codex profile Orca uses.
-
-```sh
-codex plugin marketplace add PingSunn/skills
-codex plugin add ps-factory@pingsunn-skills
-```
-
-Start a new Codex session. Invoke `$ps-factory:init` and choose `auto` for the Project Policy worker agent. New Stories use the Orchestrator’s current client. Existing Stories use their recorded agent until you request a switch. Set `Agent: claude` or `Agent: codex` to use a fixed default for new Stories. Use the `## Claude Workers` and `## Codex Workers` sections to configure models by role for each client. Review the SessionStart hook with `/hooks`, then invoke `$ps-factory:run`. Install the factory in the Codex profile used by Orca workers too.
+ps-factory (an agent team on Orca) was removed on 2026-12-31. Its last version is the tag [`ps-factory-0.5.4`](https://github.com/PingSunn/skills/tree/ps-factory-0.5.4).
 
 ## Install scopes
 
 A plugin installs into one of three scopes. `/plugin install` asks which; from a shell, pass `--scope`:
 
 ```sh
-claude plugin install ps-factory@pingsunn-skills --scope user     # default
-claude plugin install ps-factory@pingsunn-skills --scope project
-claude plugin install ps-factory@pingsunn-skills --scope local
+claude plugin install ps-wiki@pingsunn-skills --scope user     # default
+claude plugin install ps-wiki@pingsunn-skills --scope project
+claude plugin install ps-wiki@pingsunn-skills --scope local
 ```
 
 | Scope | Saved in | Who gets it | Use it when |
@@ -98,8 +28,6 @@ claude plugin install ps-factory@pingsunn-skills --scope local
 | `user` | `~/.claude/settings.json` | You, in every project on this machine | You want the plugin everywhere. |
 | `project` | `<repo>/.claude/settings.json`, committed | Everyone who works in the repo, in every checkout and worktree | The team should share it. Also add the marketplace with `--scope project`, so teammates can install it. |
 | `local` | `<repo>/.claude/settings.local.json`, gitignored | You, in this one checkout | You want to try it in one repo without telling the team. |
-
-For **ps-factory**, use `user` or `project`. Story Leads run in new worktrees, and a new worktree does not get the gitignored `settings.local.json`, so with `local` the workers would not see the plugin or its hook.
 
 Uninstall, disable or update with `claude plugin uninstall|disable|update <plugin> --scope <scope>`, using the scope you installed it in.
 
@@ -110,8 +38,6 @@ Edit in this clone, bump `version` in the plugin's `.claude-plugin/plugin.json`,
 ```text
 /plugin marketplace update pingsunn-skills
 ```
-
-The diagrams are generated by [docs/ps-factory/diagrams.py](docs/ps-factory/diagrams.py); the file says how to re-render them.
 
 ## Other skills I use
 
