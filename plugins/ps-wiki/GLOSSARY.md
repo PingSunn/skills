@@ -32,11 +32,11 @@ A dated bullet a Capture adds under `## Captured` on an existing Page, waiting t
 _Avoid_: draft
 
 **Rule candidate**:
-One line in `proposed-rules.md`: a standing instruction proposed by a Capture or a Consolidation that has no effect until Ping approves it.
+One line in `proposed-rules.md`: a standing instruction proposed by a Capture that has no effect until Ping approves it.
 _Avoid_: draft, proposal
 
 **Consolidation**:
-The weekly pass that merges duplicate lessons, supersedes stale ones and turns recurring lessons into Rule candidates.
+The weekly pass that merges duplicate lessons, supersedes stale ones and folds Captured notes into their Pages.
 _Avoid_: lint, cleanup
 
 **Supersede**:

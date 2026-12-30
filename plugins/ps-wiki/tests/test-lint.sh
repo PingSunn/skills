@@ -25,6 +25,24 @@ assert_contains "clean wiki reports 0 findings" "0 findings" "$out"
 assert_not_contains "clean wiki has no check headings" "## " "$out"
 bash "$SCRIPTS/lint.sh" --strict >/dev/null; assert_eq "clean --strict exits 0" "0" "$?"
 
+page wiki/hardware/block.md hardware "$today" $'sources:\n  - https://example.com\nverified: 2026-01-01\n'
+page wiki/hardware/inline.md hardware "$today" $'sources: [owner]\n'
+page wiki/hardware/empty.md hardware "$today" $'sources: []\n'
+page wiki/concepts/c.md concept "$today" ""
+page wiki/people/p.md person "$today" ""
+page wiki/decisions/d.md decision "$today" $'project: none\ndate: 2026-01-01\n'
+page wiki/lessons/l.md lesson "$today" $'project: none\ndate: 2026-01-01\nseverity: minor\n'
+out="$(bash "$SCRIPTS/lint.sh")"
+assert_contains "pages without sources" "warning: 5 knowledge pages without sources
+  wiki/concepts/c.md
+  wiki/decisions/d.md
+  wiki/hardware/empty.md
+  wiki/hardware/fine.md
+  wiki/people/p.md
+" "$out"
+rm -r "$W/wiki/concepts" "$W/wiki/people"
+bash "$SCRIPTS/lint.sh" --strict >/dev/null; assert_eq "missing sources do not fail --strict" "0" "$?"
+
 page wiki/projects/stale.md project "$old" $'status: active\nrepo: ~/y\n'
 page wiki/hardware/orphan.md concept "$today" ""
 page wiki/projects/long.md project "$today" $'status: active\n' "$(seq 1 142)"

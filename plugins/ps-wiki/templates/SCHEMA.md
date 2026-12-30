@@ -20,6 +20,7 @@ This repo is a personal second brain: an **LLM-maintained wiki** ([LLM-wiki patt
 
 ## Conventions
 
+- **Knowledge only:** this repo holds knowledge only. A deliverable or working files live in their own repo or folder, and the project page links to it.
 - **Filenames:** kebab-case.
 - **Links:** plain Markdown links with paths relative to the current file, e.g. `[card](../projects/card.md)`; add `#heading-slug` for a section. A link must point at a file that exists; write a name in backticks when there is no page for it.
 - **Contradictions:** when a new fact conflicts with a page, do not overwrite silently — record it in a `> [!WARNING]` alert on that page.
@@ -42,7 +43,9 @@ tags: []
 | `project` | `status: active \| paused \| maintenance \| done`, `repo` (local path; the plugin matches sessions to pages by it), `stack` (list), `deploy` |
 | `hardware` | `role`, `os`, `ip`, `location`, `status: active \| retired` |
 | `decision` | `project` (relative link or `none`), `date` |
-| `lesson` | `project` (relative link or `none`), `date`, `severity: minor \| moderate \| major`, `sessions` (list of the 8-character session ids it came up in), `rule: proposed YYYY-MM-DD` once it became a rule candidate |
+| `lesson` | `project` (relative link or `none`), `date`, `severity: minor \| moderate \| major`, `sessions` (list of the 8-character session ids it came up in) |
+
+Knowledge pages (`concept`, `decision`, `hardware`, `person`) also carry `sources` (a list of where the facts came from: a URL, a file or repo path, `session <sid8>`, or `owner` when the owner stated it) and `verified: YYYY-MM-DD` (the last date the page was checked against its sources). Lessons use `sessions` as their source; project pages carry neither key. Existing pages are not backfilled.
 
 ## Agent rules
 
@@ -74,7 +77,7 @@ A single fact inside a page is superseded by striking it through and adding a no
 - **Project update:** when a project's current state changed, update `wiki/projects/<name>.md` (or `wiki/projects/<group>/<name>.md` when projects are grouped, e.g. by client).
 - **Lesson:** one short page per mistake: what went wrong, the rule next time, why.
 - **Lint:** broken links, frontmatter drift, oversized project pages, contradictions. Report, then fix what the owner approves.
-- **Consolidation:** weekly. Merge duplicate lessons, supersede stale ones, and propose a rule when a lesson came up in two or more sessions. One commit, one short summary.
+- **Consolidation:** weekly. Merge duplicate lessons and supersede stale ones. One commit, one short summary.
 
 ## Write-back policy
 

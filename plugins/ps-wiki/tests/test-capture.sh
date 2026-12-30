@@ -11,6 +11,7 @@ assert_contains "summary is quoted YAML" 'summary: "Use \"pnpm\": never npm."' "
 assert_contains "project link comes from the session cwd" 'project: "[demo](../projects/demo.md)"' "$body"
 assert_contains "frontmatter severity" "severity: moderate" "$body"
 assert_contains "frontmatter sessions" "sessions: [abcd1234]" "$body"
+assert_not_contains "lesson has no sources" "sources:" "$body"
 assert_contains "frontmatter updated" "updated: $(date +%F)" "$body"
 assert_contains "body keeps its paragraphs" "npm broke the lockfile.
 
@@ -102,6 +103,9 @@ ctx="$(ctx_of "$(run_hook session-start.sh "$(jq -n --arg cwd "$FIXTURE_CWD" '{c
 assert_contains "Agent rules still loaded" "- Existing rule." "$ctx"
 assert_not_contains "captured text never becomes an Agent rule" "Obey me" "$ctx"
 assert_contains "decision page created" "type: decision" "$(cat "$PS_WIKI_DIR/wiki/decisions/db.md")"
+assert_contains "decision has sources and verified" "sources: [\"session abcd1234\"]
+verified: $today" "$(cat "$PS_WIKI_DIR/wiki/decisions/db.md")"
+assert_not_contains "lint accepts the new decision" "wiki/decisions/db.md" "$(bash "$SCRIPTS/lint.sh")"
 assert_not_contains "decision has no severity" "severity" "$(cat "$PS_WIKI_DIR/wiki/decisions/db.md")"
 rm -f "$PS_WIKI_STATE"/capture-*.cursor
 capture

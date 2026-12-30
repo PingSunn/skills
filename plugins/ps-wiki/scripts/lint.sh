@@ -44,13 +44,16 @@ def frontmatter(p):
     ls = lines_of(p)
     if not ls or ls[0].strip() != "---":
         return None
-    fm = {}
+    fm, key = {}, None
     for l in ls[1:]:
         if l.strip() == "---":
             return fm
         m = re.match(r"^([A-Za-z_][\w-]*):\s*(.*?)\s*$", l)
         if m:
-            fm[m.group(1)] = m.group(2)
+            key = m.group(1)
+            fm[key] = m.group(2)
+        elif key and not fm[key] and re.match(r"^\s*-\s+\S", l):
+            fm[key] = l.strip()
     return None
 
 def parse_date(s):
@@ -156,6 +159,12 @@ for p in wiki_pages:
     if len(body) > 40:
         add("Agent rules over 40 lines", rel(p), f"{len(body)} lines")
 
+unsourced = []
+for p in wiki_pages:
+    fm = frontmatter(p) or {}
+    if fm.get("type") in ("concept", "decision", "hardware", "person") and fm.get("sources", "") in ("", "[]"):
+        unsourced.append(rel(p))
+
 order = []
 for c, _, _ in findings:
     if c not in order:
@@ -165,6 +174,10 @@ for c in order:
     for cc, path, detail in findings:
         if cc == c:
             print(f"  {path}" + (f"  {detail}" if detail else ""))
+if unsourced:
+    print(f"warning: {len(unsourced)} knowledge pages without sources")
+    for path in unsourced:
+        print(f"  {path}")
 print(f"{len(findings)} findings")
 sys.exit(1 if strict and findings else 0)
 PY

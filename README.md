@@ -155,8 +155,8 @@ Capture runs `claude -p` over the part of the session transcript not yet capture
 | --- | --- |
 | `/ps-wiki:log` | Writes a decision, lesson, fact or a project's current state. |
 | `/ps-wiki:query` | Answers a question from the wiki, with links. |
-| `/ps-wiki:consolidate` | Merges duplicate lessons, supersedes stale ones, proposes a rule when a lesson recurs in two or more sessions, and goes through `proposed-rules.md` with you. Meant to run weekly; the plugin does not schedule it. |
-| `/ps-wiki:lint` | Runs `scripts/lint.sh` (broken links, frontmatter, project pages over 150 lines, stale projects, near-duplicate names, secret-looking patterns, long Agent rules) and adds judgement checks. |
+| `/ps-wiki:consolidate` | Merges duplicate lessons, supersedes stale ones, folds Captured notes into their pages, and goes through `proposed-rules.md` with you. Say `report only` to see what it would change without writing. Meant to run weekly; the plugin does not schedule it. |
+| `/ps-wiki:lint` | Runs `scripts/lint.sh` (broken links, frontmatter, project pages over 150 lines, stale projects, near-duplicate names, secret-looking patterns, long Agent rules, and a warning for knowledge pages without `sources`) and adds judgement checks. |
 | `/ps-wiki:sync` | Syncs now, or shows the sync status. |
 | `/ps-wiki:setup` | Sets up or repairs a machine. |
 

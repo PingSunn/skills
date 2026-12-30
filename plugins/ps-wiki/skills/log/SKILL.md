@@ -16,6 +16,8 @@ Pick what it is:
 - **Standing instruction** for one project ("always/never do X here"): a bullet in the `## Agent rules` section of its project page; create the section if missing. Keep it short.
 - **Fact or preference** the user asked to remember, including the point of an article or link: the page it belongs on, with the URL if there is one. Never edit `wiki/preferences.md` without the user's explicit OK.
 
+A new decision, concept, hardware or person page gets `sources` and `verified`, as SCHEMA says.
+
 If the page has bullets under `## Captured`, fold them into the text while you are there, as SCHEMA says.
 
 Small updates to existing pages go in silently. Ask before creating a page the user did not ask for, unless they asked you to remember or log it.

@@ -97,7 +97,7 @@ Never return project updates: no progress, status, PR or merge state, releases o
 
 Rules:
 - target is a path under wiki/ ending in .md. Use the index to find a page that fits, and read it with your tools. Drop anything it already says.
-- Exception: when an existing lesson page covers a mistake that happened again in this session, return a lesson with that page as target and one line on what happened again. Recurrence is how a lesson becomes a rule.
+- Exception: when an existing lesson page covers a mistake that happened again in this session, return a lesson with that page as target and one line on what happened again.
 - When no page fits, a lesson may name a new page wiki/lessons/<kebab-case>.md and a decision a new page wiki/decisions/<kebab-case>.md. A fact needs an existing page.
 - A rule targets wiki/agent-rules.md (every project), wiki/preferences.md (a default to confirm) or the project's page.
 - title is a short page title. summary is one sentence for the index. severity is for lessons.
@@ -184,6 +184,7 @@ create_page() {
     printf -- '---\ntype: %s\nsummary: %s\nproject: "%s"\ndate: %s\n' \
       "$kind" "$(one_line "$summary" | jq -Rs .)" "$project" "$today"
     [ "$kind" = lesson ] && printf 'severity: %s\n' "${severity:-minor}"
+    [ "$kind" = decision ] && printf 'sources: ["session %s"]\nverified: %s\n' "$sid8" "$today"
     printf 'sessions: [%s]\ncreated: %s\nupdated: %s\ntags: []\n---\n\n# %s\n\n%s\n' \
       "$sid8" "$today" "$today" "$(one_line "$title")" "$text"
   } > "$file"
