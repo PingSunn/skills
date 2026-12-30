@@ -68,7 +68,7 @@ for l in os.environ.get("LINT_LINKS", "").splitlines():
         add("broken links", f"{m.group(2)}:{m.group(3)}", m.group(4) or "leftover wikilink")
 
 wiki_pages = md_files("wiki")
-types = ["project", "hardware", "decision", "lesson", "preference"]
+types = ["project", "hardware", "concept", "person", "decision", "lesson", "preference"]
 common = ["type", "summary", "created", "updated"]
 extra = {
     "project": ["status"],

@@ -40,11 +40,15 @@ assert_contains "pages without sources" "warning: 5 knowledge pages without sour
   wiki/hardware/fine.md
   wiki/people/p.md
 " "$out"
+assert_not_contains "concept and person are known page types" "unknown page types" "$out"
+printf 'see [x](gone.md)\n' > "$W/log.md"
+assert_eq "links in the frozen log.md are not checked" "0" "$(bash "$SCRIPTS/check-links.sh" "$W" >/dev/null; echo $?)"
+rm "$W/log.md"
 rm -r "$W/wiki/concepts" "$W/wiki/people"
 bash "$SCRIPTS/lint.sh" --strict >/dev/null; assert_eq "missing sources do not fail --strict" "0" "$?"
 
 page wiki/projects/stale.md project "$old" $'status: active\nrepo: ~/y\n'
-page wiki/hardware/orphan.md concept "$today" ""
+page wiki/hardware/orphan.md howto "$today" ""
 page wiki/projects/long.md project "$today" $'status: active\n' "$(seq 1 142)"
 page wiki/projects/cap.md project "$today" $'status: active\n' "$(seq 1 141)"
 page wiki/hardware/bad-fm.md hardware "$today" "" 
@@ -81,7 +85,7 @@ out="$(bash "$SCRIPTS/lint.sh")"; rc=$?
 assert_eq "findings without --strict exit 0" "0" "$rc"
 assert_contains "broken link" "wiki/hardware/fine.md:" "$out"
 assert_contains "broken link target" "gone.md" "$out"
-assert_contains "retired page type" "wiki/hardware/orphan.md  concept" "$out"
+assert_contains "retired page type" "wiki/hardware/orphan.md  howto" "$out"
 assert_contains "project page over the cap" "wiki/projects/long.md  151 lines" "$out"
 assert_not_contains "project page at the cap" "wiki/projects/cap.md" "$out"
 assert_contains "frontmatter missing summary" "wiki/hardware/bad-fm.md  missing summary" "$out"

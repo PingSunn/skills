@@ -15,6 +15,8 @@ for dirpath, dirnames, files in os.walk(root):
         if not name.endswith(".md"):
             continue
         full = os.path.join(dirpath, name)
+        if os.path.relpath(full, root) == "log.md":
+            continue
         fenced = False
         for n, line in enumerate(open(full, encoding="utf-8"), 1):
             if fence.match(line):
