@@ -80,7 +80,11 @@ do_check() {
     elif launchctl print "system/$label.$(id -un)" >/dev/null 2>&1; then job="/Library/LaunchDaemons/$label.$(id -un).plist"; fi
     if [ -n "$job" ]; then
       wd="$(plutil -extract EnvironmentVariables.PS_WIKI_DIR raw "$job" 2>/dev/null || true)"
-      if [ "$wd" = "$w" ]; then report ok launchd "$label syncs $w"; else report warn launchd "$label points at '$wd', not $w"; fi
+      local stale="" f
+      for f in $JOB_FILES; do cmp -s "$here/$f" "$PS_WIKI_STATE/bin/$f" || stale=1; done
+      plutil -extract QueueDirectories.0 raw "$job" >/dev/null 2>&1 || stale=1
+      if [ -n "$stale" ]; then report warn launchd "the job is from another plugin version (setup.sh launchd)"
+      elif [ "$wd" = "$w" ]; then report ok launchd "$label syncs $w"; else report warn launchd "$label points at '$wd', not $w"; fi
     else
       report warn launchd "background sync not installed (setup.sh launchd)"
     fi

@@ -34,15 +34,12 @@ in_wiki "$cwd" && exit 0
 
 key="$(session_key "$sid")"
 cursor_file="$PS_WIKI_STATE/capture-$key.cursor"
-lock="$PS_WIKI_STATE/capture-$key.lock"
+lock="$PS_WIKI_STATE/capture-$key.flock"
 
-if ! mkdir "$lock" 2>/dev/null; then
-  [ -n "$(find "$lock" -maxdepth 0 -mmin +30 2>/dev/null)" ] || exit 0
-  rm -rf "$lock"
-  mkdir "$lock" 2>/dev/null || exit 0
-fi
+exec 8>>"$lock"
+try_flock 8 || exit 0
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/ps-wiki-capture.XXXXXX")"
-trap 'rm -rf "$tmp"; rmdir "$lock" 2>/dev/null || true' EXIT
+trap 'rm -rf "$tmp" "$lock"' EXIT
 
 typed_prompts='
   def text: if (.message.content|type) == "string" then .message.content
@@ -126,7 +123,7 @@ out="$(cd "$PS_WIKI_DIR" && PS_WIKI_CAPTURE_RUN=1 claude -p \
   --strict-mcp-config \
   --output-format json \
   --json-schema "$schema" \
-  < "$tmp/prompt.txt" 2>"$tmp/claude.err")" || { log_line "extractor failed: $(head -c 300 "$tmp/claude.err" | tr '\n' ' ')"; exit 0; }
+  < "$tmp/prompt.txt" 2>"$tmp/claude.err")" || { log_line "extractor failed: $(head -c 300 "$tmp/claude.err" | tr '\n' ' ')"; exit 1; }
 
 if ! jq -e '.structured_output.items | type == "array"' >/dev/null 2>&1 <<<"$out"; then
   log_line "extractor returned no structured items"
@@ -225,8 +222,7 @@ store_item() {
 }
 
 bash "$here/sync.sh" pull >/dev/null 2>&1 || true
-lock_acquire 240 || { log_line "wiki is locked; nothing written"; exit 0; }
-trap 'lock_release; rm -rf "$tmp"; rmdir "$lock" 2>/dev/null || true' EXIT
+lock_acquire 240 || { log_line "wiki is locked; nothing written"; exit 1; }
 
 stored=""
 written=0
@@ -239,7 +235,6 @@ printf '%s' "$total" > "$cursor_file"
 log_line "captured: $written written, $dropped dropped"
 
 lock_release
-trap 'rm -rf "$tmp"; rmdir "$lock" 2>/dev/null || true' EXIT
 
 if [ "$written" -gt 0 ]; then
   bash "$here/sync.sh" push "capture $sid8: ${stored#, }" >/dev/null 2>&1 || true

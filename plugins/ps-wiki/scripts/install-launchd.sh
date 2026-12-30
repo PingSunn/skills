@@ -19,6 +19,7 @@ daemon_label="$label.$(id -un)"
 if launchctl print "system/$daemon_label" >/dev/null 2>&1 || ! launchctl print "gui/$uid" >/dev/null 2>&1; then daemon=1; fi
 
 if [ "$action" = "uninstall" ]; then
+  rm -rf "$bin"
   rm -f "$plist"
   if launchctl print "system/$daemon_label" >/dev/null 2>&1; then
     echo "the job runs as a LaunchDaemon; remove it in a terminal with:"
@@ -39,8 +40,10 @@ if [ "$daemon" = 1 ]; then
   user_key="<key>UserName</key><string>$(id -un)</string>"
 fi
 
-mkdir -p "$bin" "$(dirname "$plist")"
-cp "$here/lib.sh" "$here/sync.sh" "$here/build-index.py" "$bin/"
+mkdir -p "$bin" "$PS_WIKI_STATE/queue" "$PS_WIKI_STATE/templates" "$(dirname "$plist")"
+for f in $JOB_FILES; do cp "$here/$f" "$bin/$f"; done
+cp "$here/../templates/proposed-rules.md" "$PS_WIKI_STATE/templates/"
+rmdir "$PS_WIKI_STATE"/*.lock 2>/dev/null || true
 
 cat > "$plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -52,8 +55,7 @@ cat > "$plist" <<EOF
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>
-    <string>$bin/sync.sh</string>
-    <string>push</string>
+    <string>$bin/background.sh</string>
   </array>
   <key>EnvironmentVariables</key>
   <dict>
@@ -62,6 +64,7 @@ cat > "$plist" <<EOF
     <key>PS_WIKI_STATE</key><string>$PS_WIKI_STATE</string>
     <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
   </dict>
+  <key>QueueDirectories</key><array><string>$PS_WIKI_STATE/queue</string></array>
   <key>StartInterval</key><integer>$interval</integer>
   <key>RunAtLoad</key><true/>
   <key>StandardOutPath</key><string>$PS_WIKI_STATE/launchd.log</string>

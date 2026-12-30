@@ -1,5 +1,7 @@
 # 0004 — Capture is a detached worker; a script writes the Drafts
 
+Partly superseded by [ADR 0008](0008-background-job-owns-capture-and-sync.md): the hooks queue the work and the launchd job does it.
+
 Partly superseded by [ADR 0006](0006-direct-capture-two-hooks-weekly-consolidation.md): the script writes pages instead of Drafts, and PreCompact is replaced by SessionStart after compaction.
 
 **Context.** ADR 0003 puts a Capture on SessionEnd and PreCompact. Those hooks time out after 5 seconds, a Capture takes much longer, and the `claude -p` it starts is itself a Claude Code session whose own hooks would fire (committing the wiki, pulling, or starting another Capture).

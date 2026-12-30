@@ -9,8 +9,8 @@ mode="${1:-push}"
 summary="$(printf '%s' "${2:-}" | tr '\n' ' ')"
 
 wiki_ready || exit 0
-if [ "$mode" = commit ]; then lock_acquire 8 || exit 0; else lock_acquire 40 || exit 0; fi
-trap lock_release EXIT
+if [ "$mode" = commit ]; then tries=8; else tries=40; fi
+lock_acquire "$tries" || { echo "another sync is running; nothing was synced, run this again" >&2; exit 1; }
 
 changed_pages() {
   wiki_git -c core.quotePath=false diff --cached --name-only | sed -E 's#^wiki/##; s#\.md$##' | awk '

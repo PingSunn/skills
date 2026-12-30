@@ -141,8 +141,10 @@ Keeps a personal wiki in the [LLM-wiki pattern](https://gist.github.com/karpathy
 
 | Hook | What it does |
 | --- | --- |
-| SessionStart | Pulls, then adds the wiki rules, the current project's page summary and its `## Agent rules`, and any sync error to the context. After a compaction it also starts a background Capture. Global agent rules (`wiki/agent-rules.md`) come in through the `~/.claude/CLAUDE.md` import instead (no 10,000-character hook cap); the hook warns when that import is missing. |
-| SessionEnd | Starts a background Capture, then commits and pushes in the background. |
+| SessionStart | Asks the background job for a sync, then adds the wiki rules, the current project's page summary and its `## Agent rules`, and any sync error to the context. After a compaction it also queues a Capture. Global agent rules (`wiki/agent-rules.md`) come in through the `~/.claude/CLAUDE.md` import instead (no 10,000-character hook cap); the hook warns when that import is missing. |
+| SessionEnd | Queues a Capture and a sync. |
+
+The hooks only leave a file in a queue folder. A launchd job picks it up within about 10 seconds, runs the Capture, commits, rebases and pushes; it also syncs every 15 minutes ([ADR 0008](plugins/ps-wiki/docs/adr/0008-background-job-owns-capture-and-sync.md)). Where the job is not installed, the hooks do the work themselves as detached processes.
 
 Capture runs `claude -p` over the part of the session transcript not yet captured and writes lessons, decisions and facts straight into the wiki, one commit per Capture ([ADR 0006](plugins/ps-wiki/docs/adr/0006-direct-capture-two-hooks-weekly-consolidation.md)). Undo one with `git revert`. Rule candidates are the only thing that waits for you: they go to `proposed-rules.md`. Capture skips Orca bot sessions, ps-factory Story Lead and Final QA sessions (and Manager and Lead Dev sessions from before ps-factory 0.5.0), sessions inside the wiki, and sessions with too few prompts. Environment variables:
 

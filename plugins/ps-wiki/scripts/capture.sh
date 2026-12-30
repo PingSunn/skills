@@ -18,6 +18,13 @@ case "$cwd" in
 esac
 in_wiki "$cwd" && exit 0
 
+if job_installed; then
+  request="$PS_WIKI_STATE/request.$$"
+  jq -nc --arg s "$sid" --arg t "$transcript" --arg c "$cwd" '{session_id:$s,transcript_path:$t,cwd:$c}' > "$request" \
+    && mv "$request" "$PS_WIKI_STATE/queue/$(session_key "$sid").json"
+  exit 0
+fi
+
 nohup bash "$here/capture-run.sh" "$sid" "$transcript" "$cwd" >/dev/null 2>&1 </dev/null &
 disown 2>/dev/null || true
 exit 0

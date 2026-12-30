@@ -1,5 +1,7 @@
 # 0001 — The plugin owns git sync, not the editor
 
+Partly superseded by [ADR 0008](0008-background-job-owns-capture-and-sync.md): the hooks queue the work and the launchd job does it.
+
 Partly superseded by [ADR 0006](0006-direct-capture-two-hooks-weekly-consolidation.md): no commit on Stop; `log.md` is frozen.
 
 **Context.** The wiki was an Obsidian vault synced by the obsidian-git plugin. Sync ran only while Obsidian was open, so commits made by Claude sessions sat unpushed (11 commits once), and the wiki is used from several machines.

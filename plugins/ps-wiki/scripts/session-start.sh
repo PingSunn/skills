@@ -13,7 +13,7 @@ source="$(json_field .source "$input")"
 wiki_ready || { printf '{}'; exit 0; }
 
 if [ "$source" = "startup" ] || [ -z "$source" ]; then
-  bash "$here/sync.sh" pull
+  if job_installed; then request_sync; else bash "$here/sync.sh" pull; fi
 elif [ "$source" = "compact" ]; then
   bash "$here/capture.sh" <<<"$input" >/dev/null 2>&1
 fi

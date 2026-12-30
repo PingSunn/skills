@@ -132,15 +132,14 @@ assert_contains "rule candidate line" "- $today (session abcd1234) for wiki/agen
 assert_eq "both candidates listed" "2" "$(grep -c '^- ' <<<"$rules")"
 
 reset
-mkdir "$PS_WIKI_STATE/sync.lock"
+hold_sync_lock
 sed 's/lock_acquire 240/lock_acquire 1/' "$SCRIPTS/capture-run.sh" > "$SANDBOX/capture-run-short.sh"
 mkdir -p "$SANDBOX/locked" && cp "$SCRIPTS"/* "$SANDBOX/locked/" && mv "$SANDBOX/capture-run-short.sh" "$SANDBOX/locked/capture-run.sh"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$SANDBOX/locked/sync.sh"
 bash "$SANDBOX/locked/capture-run.sh" "$SID" "$TR" "$FIXTURE_CWD"
 assert_eq "locked wiki: nothing written" "" "$(changed)"
 assert_eq "locked wiki: cursor unchanged" "none" "$(cursor)"
-assert_eq "locked wiki: another process's lock kept" "yes" "$([ -d "$PS_WIKI_STATE/sync.lock" ] && echo yes || echo no)"
-rmdir "$PS_WIKI_STATE/sync.lock"
+kill "$HOLDER"
 
 reset
 items "$(item fact wiki/projects/demo.md "key is sk-abcdefghijklmnopqrstuvwxyz123456")" \

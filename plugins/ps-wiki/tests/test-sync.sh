@@ -68,6 +68,18 @@ run_hook session-end.sh '{"session_id":"s","cwd":"/tmp"}'
 for _ in $(seq 1 20); do [ -z "$(git -C "$PS_WIKI_DIR" status --porcelain)" ] && [ "$(local_head)" = "$(remote_head)" ] && break; sleep 0.5; done
 assert_contains "SessionEnd commits and pushes" "end" "$(git -C "$SANDBOX/remote.git" show HEAD:wiki/lessons/a.md)"
 
+hold_sync_lock
+sed 's/tries=40/tries=2/' "$SCRIPTS/sync.sh" > "$SANDBOX/sync-short.sh"
+cp "$SCRIPTS/lib.sh" "$SCRIPTS/build-index.py" "$SANDBOX/"
+printf 'locked\n' >> "$PS_WIKI_DIR/wiki/lessons/a.md"
+out="$(bash "$SANDBOX/sync-short.sh" push 2>&1)"; rc=$?
+assert_eq "a sync that cannot get the lock fails" "1" "$rc"
+assert_contains "and says nothing was synced" "nothing was synced" "$out"
+{ kill -9 "$HOLDER"; wait "$HOLDER"; } 2>/dev/null
+bash "$SANDBOX/sync-short.sh" push
+assert_eq "a killed holder leaves no lock behind" "$(local_head)" "$(remote_head)"
+assert_eq "and the edit is committed" "" "$(git -C "$PS_WIKI_DIR" status --porcelain)"
+
 BIN="$SANDBOX/launchd-bin"
 mkdir -p "$BIN" "$SANDBOX/fakebin"
 cat > "$SANDBOX/fakebin/launchctl" <<'FAKE'
@@ -86,10 +98,12 @@ PATH="$SANDBOX/fakebin:$PATH" bash "$SCRIPTS/install-launchd.sh" install >/dev/n
 printf 'job\n' >> "$PS_WIKI_DIR/wiki/lessons/a.md"
 /usr/bin/env -i HOME="$HOME" PS_WIKI_DIR="$PS_WIKI_DIR" PS_WIKI_STATE="$PS_WIKI_STATE" GIT_CONFIG_NOSYSTEM=1 \
   PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin \
-  /bin/bash "$PS_WIKI_STATE/bin/sync.sh" push
+  /bin/bash "$PS_WIKI_STATE/bin/background.sh"
 assert_eq "copied 15-minute job script commits and pushes" "$(local_head)" "$(remote_head)"
 assert_contains "copied job script names the page" "wiki sync: lessons/a (" "$(subject)"
 assert_contains "with a GUI login the job is a LaunchAgent" "bootstrap gui/$(id -u) $HOME/Library/LaunchAgents/" "$(cat "$SANDBOX/launchctl.log")"
+
+assert_contains "the job wakes on the queue folder" "<string>$PS_WIKI_STATE/queue</string>" "$(cat "$HOME/Library/LaunchAgents/com.pingsunn-kit.ps-wiki.sync.plist")"
 
 : > "$SANDBOX/launchctl.log"
 out="$(FAKE_GUI=0 PATH="$SANDBOX/fakebin:$PATH" bash "$SCRIPTS/install-launchd.sh" install)"

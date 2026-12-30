@@ -158,4 +158,26 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do [ -f "$PS_WIKI_STATE/spawned" ] && break; slee
 assert_eq "SessionStart after compaction starts a Capture" "$SID|$TR|$FIXTURE_CWD" "$(cat "$PS_WIKI_STATE/spawned" 2>/dev/null)"
 assert_contains "SessionStart after compaction still loads context" "[ps-wiki]" "$(ctx_of "$out")"
 
+reset
+rm -f "$PS_WIKI_STATE/spawned"
+JOB="$PS_WIKI_STATE/bin"
+mkdir -p "$JOB" "$PS_WIKI_STATE/queue" "$PS_WIKI_STATE/templates"
+cp "$SCRIPTS"/* "$JOB/"
+cp "$PLUGIN_ROOT/templates/proposed-rules.md" "$PS_WIKI_STATE/templates/"
+queue() { ls "$PS_WIKI_STATE/queue" | tr '\n' ' '; }
+work() { ls "$PS_WIKI_STATE/work" | tr '\n' ' '; }
+hook_json "$FIXTURE_CWD" | bash "$SPY/session-end.sh"
+hook_json "$FIXTURE_CWD" | bash "$SPY/session-end.sh"
+sleep 1
+assert_eq "with the job installed SessionEnd starts no process" "no" "$([ -f "$PS_WIKI_STATE/spawned" ] && echo yes || echo no)"
+assert_eq "it queues the session once, and a sync" "$SID.json sync " "$(queue)"
+FAKE_CLAUDE_EXIT=1 bash "$JOB/background.sh"
+assert_eq "the job empties the queue" "" "$(queue)"
+assert_eq "a failed Capture stays for the next run" "$SID.json " "$(work)"
+bash "$JOB/background.sh"
+assert_eq "the next run captures it" "wiki/lessons/pnpm.md" "$(changed)"
+assert_eq "and drops the request" "" "$(work)"
+hook_json "$FIXTURE_CWD" | jq -c '.source = "startup"' | bash "$SPY/session-start.sh" >/dev/null
+assert_eq "SessionStart asks the job for a sync" "sync " "$(queue)"
+
 finish

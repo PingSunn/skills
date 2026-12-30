@@ -63,6 +63,14 @@ add_remote() {
   git -C "$PS_WIKI_DIR" push -q -u origin "$branch"
 }
 
+hold_sync_lock() {
+  python3 -c 'import fcntl, sys, time; f = open(sys.argv[1], "a"); fcntl.flock(f, fcntl.LOCK_EX); open(sys.argv[2], "w"); time.sleep(60)' \
+    "$PS_WIKI_STATE/sync.flock" "$SANDBOX/held" &
+  HOLDER=$!
+  until [ -e "$SANDBOX/held" ]; do sleep 0.1; done
+  rm -f "$SANDBOX/held"
+}
+
 run_hook() {
   local script="$1" json="$2"
   printf '%s' "$json" | bash "$SCRIPTS/$script"

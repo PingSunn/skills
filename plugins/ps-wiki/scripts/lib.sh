@@ -27,7 +27,7 @@ wiki_ready() {
 }
 
 wiki_git() {
-  git -C "$PS_WIKI_DIR" "$@"
+  git -C "$PS_WIKI_DIR" "$@" 9>&-
 }
 
 json_field() {
@@ -39,22 +39,33 @@ session_key() {
   printf '%s' "${id//\//_}"
 }
 
+try_flock() {
+  python3 -c 'import fcntl, sys; fcntl.flock(int(sys.argv[1]), fcntl.LOCK_EX | fcntl.LOCK_NB)' "$1" 2>/dev/null
+}
+
 lock_acquire() {
-  local lock="$PS_WIKI_STATE/sync.lock" tries=0
-  while ! mkdir "$lock" 2>/dev/null; do
-    if [ -n "$(find "$lock" -maxdepth 0 -mmin +5 2>/dev/null)" ]; then
-      rmdir "$lock" 2>/dev/null || true
-      continue
-    fi
+  local tries=0
+  exec 9>>"$PS_WIKI_STATE/sync.flock" || return 1
+  until try_flock 9; do
     tries=$((tries + 1))
-    [ "$tries" -ge "${1:-20}" ] && return 1
+    [ "$tries" -ge "${1:-20}" ] && { exec 9>&-; return 1; }
     sleep 0.5
   done
-  return 0
 }
 
 lock_release() {
-  rmdir "$PS_WIKI_STATE/sync.lock" 2>/dev/null || true
+  exec 9>&-
+}
+
+# shellcheck disable=SC2034
+JOB_FILES="lib.sh sync.sh build-index.py capture-run.sh background.sh"
+
+job_installed() {
+  [ -f "$PS_WIKI_STATE/bin/background.sh" ] && [ -d "$PS_WIKI_STATE/queue" ]
+}
+
+request_sync() {
+  : > "$PS_WIKI_STATE/queue/sync"
 }
 
 sync_error_set() {

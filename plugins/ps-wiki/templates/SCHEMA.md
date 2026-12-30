@@ -86,4 +86,4 @@ A single fact inside a page is superseded by striking it through and adding a no
 
 ## Git
 
-The ps-wiki plugin owns the history: it pulls on session start, commits and pushes on session end, and a background job syncs every 15 minutes. Never run `git commit` or `git push` here yourself. The history is the log: the ps-wiki skills pass the plugin's `sync.sh` a one-line summary for the commit message.
+The ps-wiki plugin owns the history: a background job commits, pulls and pushes every 15 minutes and whenever a session starts or ends. Never run `git commit` or `git push` here yourself. The history is the log: the ps-wiki skills pass the plugin's `sync.sh` a one-line summary for the commit message.
