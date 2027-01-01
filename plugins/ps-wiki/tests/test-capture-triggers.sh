@@ -75,6 +75,9 @@ printf '{broken' > "$SANDBOX/work/bot/.claude/settings.json"
 rm -f "$SANDBOX/work/bot/.claude/settings.local.json"
 end_session "$SANDBOX/work/bot"
 assert_eq "unreadable settings count as denied" "" "$(queued)"
+: > "$SANDBOX/work/bot/.claude/settings.json"
+end_session "$SANDBOX/work/bot"
+assert_eq "empty settings count as denied" "" "$(queued)"
 rm -rf "$SANDBOX/work/bot/.claude"
 deny "$SANDBOX/work/bot" mcp__claude_ai_Notion__notion-delete-pages settings.json
 end_session "$SANDBOX/work/bot"
@@ -99,14 +102,15 @@ hook_json "$FIXTURE_CWD" compact | bash "$SCRIPTS/session-start.sh" >/dev/null
 assert_eq "SessionStart after compaction queues a Capture" "$SID.json " "$(queued)"
 
 reset
-rm -rf "$JOB"
+rm -rf "$JOB" "$PS_WIKI_STATE/queue"
 SPY="$SANDBOX/spy"
 mkdir -p "$SPY" && cp "$SCRIPTS"/* "$SPY/"
-printf '#!/usr/bin/env bash\nprintf "%%s|%%s|%%s" "$@" > "$PS_WIKI_STATE/spawned"\n' > "$SPY/capture-run.sh"
+printf '#!/usr/bin/env bash\n: > "$PS_WIKI_STATE/spawned"\n' > "$SPY/background.sh"
 hook_json | bash "$SPY/session-end.sh"
-for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$PS_WIKI_STATE/spawned" ] && break; sleep 0.3; done
-assert_eq "without the job the hook starts the Capture" "$SID|$TR|$FIXTURE_CWD" "$(cat "$PS_WIKI_STATE/spawned")"
-capture
-assert_eq "and the Capture writes to Notion itself" "abcd1234/1 " "$(pages)"
+for _ in 1 2 3 4 5 6 7 8 9 10; do [ -e "$PS_WIKI_STATE/spawned" ] && break; sleep 0.3; done
+assert_eq "without the job the hook starts the work itself" "yes" "$([ -e "$PS_WIKI_STATE/spawned" ] && echo yes || echo no)"
+assert_eq "and the request survives when that is killed" "$SID.json " "$(queued)"
+bash "$SCRIPTS/background.sh"
+assert_eq "a later run writes it to Notion" "abcd1234/1 " "$(pages)"
 
 finish

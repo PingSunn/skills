@@ -196,6 +196,4 @@ if ! queue_entries; then
   exit 1
 fi
 log_line "captured: $written written, $dropped dropped"
-
-job_installed || bash "$here/notion-push.sh" >/dev/null 2>&1
 exit 0

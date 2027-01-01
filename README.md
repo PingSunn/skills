@@ -75,7 +75,7 @@ Makes Claude use and feed a knowledge base in Notion without being reminded. Kno
    }
    ```
 
-   Knowledge needs the properties Name, Summary, Source (text), Status (Unverified, Current, Superseded), Type (Lesson, Decision, ...) and Related to (relation to projects). `rules_dir` holds `agent-rules.md`, `preferences.md` and `projects/<name>.md`. A project file matches a session by its `repo:` frontmatter line (a local path), or else by its name and the repo folder's name.
+   Knowledge needs the properties Name, Summary, Source (text), Status (Unverified, Current, Superseded), Type (Lesson, Decision, ...) and Related to (relation to projects). `rules_dir` holds `agent-rules.md`, `preferences.md` and `projects/<name>.md`. A project file matches a session by a `repo:` frontmatter line (a local path; one line per repo), or else by its name and the repo folder's name.
 3. Run `/ps-wiki:setup` on each machine. It checks the config and the import of `agent-rules.md` in `~/.claude/CLAUDE.md`, and installs the background job (launchd on macOS, cron on Linux). Run it again after every plugin update.
 
 | Hook | What it does |

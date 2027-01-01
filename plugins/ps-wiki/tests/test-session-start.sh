@@ -106,7 +106,7 @@ g -C "$SANDBOX/work" init -q main-checkout
 g -C "$SANDBOX/work/main-checkout" commit -q --allow-empty -m init
 g -C "$SANDBOX/work/main-checkout" worktree add -q -b branch-y "$SANDBOX/worktrees/branch-y"
 mv "$RULES/projects/demo.md" "$RULES/projects/renamed.md"
-{ printf -- '---\nrepo: %s/work/main-checkout\n---\n\n' "$SANDBOX"; cat "$RULES/projects/renamed.md"; } > "$RULES/projects/demo.md"
+{ printf -- '---\nrepo: ~/elsewhere\nrepo: %s/work/main-checkout\n---\n\n' "$SANDBOX"; cat "$RULES/projects/renamed.md"; } > "$RULES/projects/demo.md"
 rm "$RULES/projects/renamed.md"
 ctx="$(ctx_of "$(run_hook session-start.sh "$(jq -n --arg cwd "$SANDBOX/worktrees/branch-y" '{cwd: $cwd, source: "resume"}')")")"
 assert_contains "worktree maps by repo: of main checkout" 'project: "demo"' "$ctx"

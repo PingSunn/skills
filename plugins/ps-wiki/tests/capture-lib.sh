@@ -26,9 +26,10 @@ url=https://notion.invalid/p/00000000000000000000000000000001
 entries="$(sed -n '/^<entries>$/,/^<\/entries>$/p' "$NOTION_LOG.stdin" | sed '1d;$d')"
 [ "$mode" = partial ] && entries="$(jq -c '[.[] | select(.source | endswith("/1"))]' <<<"$entries")"
 case "$mode" in
-  exists|lie)
-    [ "$mode" = exists ] && { jq -nc '{type:"assistant",message:{content:[{type:"tool_use",id:"s1",name:"mcp__claude_ai_Notion__notion-search",input:{}}]}}'
-      jq -nc --arg u "$url" '{type:"user",message:{content:[{type:"tool_result",tool_use_id:"s1",content:({results:[{url:$u}]}|tostring)}]}}'; }
+  exists|lie|unrelated)
+    parent=collection://knowledge; [ "$mode" = unrelated ] && parent=collection://projects
+    [ "$mode" != lie ] && { jq -nc '{type:"assistant",message:{content:[{type:"tool_use",id:"s1",name:"mcp__claude_ai_Notion__notion-fetch",input:{id:"00000000-0000-0000-0000-000000000001"}}]}}'
+      jq -nc --arg p "$parent" '{type:"user",message:{content:[{type:"tool_result",tool_use_id:"s1",content:({text:("<parent-data-source url=\"" + $p + "\" name=\"x\"/>")}|tostring)}]}}'; }
     jq -nc --arg u "$url" --argjson e "$entries" '{type:"result",structured_output:{existing:[$e[]|{source,url:$u}]}}'
     exit 0 ;;
 esac

@@ -48,7 +48,7 @@ try_flock() {
 JOB_FILES="lib.sh capture-run.sh notion-push.sh background.sh"
 
 job_installed() {
-  [ -f "$PS_WIKI_STATE/bin/background.sh" ] && [ -d "$PS_WIKI_STATE/queue" ]
+  [ -f "$PS_WIKI_STATE/bin/background.sh" ]
 }
 
 repo_root() {
@@ -68,9 +68,10 @@ project_rules_for() {
   local root="$1" page repo
   for page in "$(config rules_dir)"/projects/*.md; do
     [ -f "$page" ] || continue
-    repo="$(sed -n '2,25{/^repo:/{s/^repo:[[:space:]]*//;s/[[:space:]]*$//;p;q;};}' "$page")"
-    repo="${repo/#\~/$HOME}"
-    if [ -n "$repo" ] && [ "${repo%/}" = "$root" ]; then printf '%s' "$page"; return 0; fi
+    while IFS= read -r repo; do
+      repo="${repo/#\~/$HOME}"
+      if [ "${repo%/}" = "$root" ]; then printf '%s' "$page"; return 0; fi
+    done < <(sed -n '2,25{/^repo:/{s/^repo:[[:space:]]*//;s/[[:space:]]*$//;p;};}' "$page")
   done
   page="$(config rules_dir)/projects/$(basename "$root").md"
   [ -f "$page" ] && printf '%s' "$page"
@@ -89,7 +90,7 @@ notion_denied() {
       for file in "$dir/.claude/settings.json" "$dir/.claude/settings.local.json"; do
         [ -f "$file" ] || continue
         jq -e '[.permissions.deny[]?] | any(test("^mcp__(\\*|claude_ai_\\*|claude_ai_Notion(__(notion-)?\\*)?)$"))' "$file" >/dev/null 2>&1
-        case $? in 1|4) ;; *) return 0 ;; esac
+        [ $? -eq 1 ] || return 0
       done
       case "$dir" in /|.|'') break ;; esac
       dir="$(dirname "$dir")"

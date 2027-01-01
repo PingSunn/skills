@@ -33,7 +33,7 @@ one
 export FAKE_NOTION=exists
 assert_eq "a page that already says it ends the entry" "0 " "$(push) $(waiting)"
 assert_contains "and the log links it" "abcd1234/1 already there: https://notion.invalid/" "$(tail -1 "$PS_WIKI_STATE/capture.log")"
-for mode in lie refused; do
+for mode in lie unrelated refused; do
   one
   export FAKE_NOTION=$mode
   assert_eq "$mode: not confirmed by a Notion tool, so it stays" "1 $SID-1.json " "$(push) $(waiting)"
