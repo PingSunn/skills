@@ -9,8 +9,8 @@ exec 6>>"$PS_WIKI_STATE/background.flock"
 try_flock 6 || exit 0
 
 work="$PS_WIKI_STATE/work"
-mkdir -p "$work"
-find "$work" -type f -mtime +6 -delete
+mkdir -p "$work" "$PS_WIKI_STATE/failed"
+find "$work" -type f -mtime +6 -exec mv {} "$PS_WIKI_STATE/failed/" \;
 mv "$PS_WIKI_STATE/queue"/* "$work/" 2>/dev/null
 configured || { echo "no valid $CONFIG; nothing was captured" >&2; exit 1; }
 

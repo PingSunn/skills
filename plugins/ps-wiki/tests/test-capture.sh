@@ -45,15 +45,19 @@ assert_eq "the retry captures" "$SID-1.json " "$(waiting)"
 assert_contains "model from env" "--model haiku" "$(cat "$FAKE_CLAUDE_LOG")"
 
 reset
-mkdir -p "$QUEUE"; chmod 500 "$QUEUE"
+items "$(item fact project One.)" "$(item fact project Two.)"
+mkdir -p "$QUEUE/$SID-2.json"; chmod 500 "$QUEUE/$SID-2.json"
 capture 2>/dev/null; rc=$?
-chmod 700 "$QUEUE"
-assert_eq "an entry that cannot be queued fails the Capture" "1 none" "$rc $(cursor)"
+chmod 700 "$QUEUE/$SID-2.json"; rmdir "$QUEUE/$SID-2.json"
+assert_eq "a half-written queue fails the Capture and is rolled back" "1 none " "$rc $(cursor) $(waiting)"
+capture
+assert_eq "and the retry queues both" "$SID-1.json $SID-2.json " "$(waiting)"
 
 reset
 printf '{"type":"result"}' > "$FAKE_CLAUDE_OUT"
 capture
-assert_eq "output without structured items leaves the cursor" "none" "$(cursor)"
+rc=$?
+assert_eq "output without structured items fails and leaves the cursor" "1 none" "$rc $(cursor)"
 reset
 printf '{"structured_output":{"items":[]}}' > "$FAKE_CLAUDE_OUT"
 capture

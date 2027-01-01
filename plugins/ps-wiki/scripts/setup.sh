@@ -42,6 +42,10 @@ do_check() {
   if [ -s "$PS_WIKI_STATE/notion-error" ]; then report warn notion "$(cat "$PS_WIKI_STATE/notion-error")"
   else report ok notion "$(find "$PS_WIKI_STATE/notion-queue" -name '*.json' 2>/dev/null | wc -l | tr -d ' ') entries waiting"; fi
 
+  if [ -n "$(ls "$PS_WIKI_STATE/failed" 2>/dev/null)" ]; then
+    report warn failed "Captures that failed for a week are in $PS_WIKI_STATE/failed; move them to queue/ to try again"
+  fi
+
   if jq -nc '{cwd:"/",source:"clear"}' | bash "$here/session-start.sh" 2>/dev/null | jq -e '.hookSpecificOutput.additionalContext | contains("[ps-wiki]")' >/dev/null 2>&1; then
     report ok hook "SessionStart hook produces context"
   else

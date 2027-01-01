@@ -49,6 +49,11 @@ mkdir -p "$SANDBOX/work/bot/sub" "$SANDBOX/work/plain"
 git -C "$SANDBOX/work/bot" init -q
 git -C "$SANDBOX/work/bot" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m init
 git -C "$SANDBOX/work/bot" worktree add -q "$SANDBOX/work/bot-tree" 2>/dev/null
+for rule in 'mcp__*' 'mcp__claude_ai_Notion__*'; do
+  deny "$SANDBOX/work/bot" "$rule" settings.json
+  end_session "$SANDBOX/work/bot"
+  assert_eq "$rule denies Notion too" "" "$(queued)"
+done
 for file in settings.json settings.local.json; do
   rm -rf "$SANDBOX/work/bot/.claude"
   deny "$SANDBOX/work/bot" mcp__claude_ai_Notion "$file"
@@ -62,9 +67,9 @@ skip_case "Notion denied, Capture called directly"
 ctx="$(ctx_of "$(hook_json "$SANDBOX/work/bot" | bash "$SCRIPTS/session-start.sh")")"
 assert_not_contains "Notion denied: no Notion in the session context" "otion" "$ctx"
 assert_contains "Notion denied: rules are still named" "RULES live in" "$ctx"
-jq -nc --arg c "$SANDBOX/work/bot" '{type:"system",cwd:$c}' | cat - "$TR" > "$TR.new" && mv "$TR.new" "$TR"
+jq -nc --arg c "$SANDBOX/work/bot" '{type:"system",cwd:$c}' >> "$TR"
 end_session "$SANDBOX/work/plain"
-assert_eq "a session that started in a denied folder is not queued" "" "$(queued)"
+assert_eq "a session that was in a denied folder at any time is not queued" "" "$(queued)"
 fresh_transcript
 printf '{broken' > "$SANDBOX/work/bot/.claude/settings.json"
 rm -f "$SANDBOX/work/bot/.claude/settings.local.json"
@@ -85,6 +90,9 @@ assert_eq "a failed Capture fails the job and stays" "1  $SID.json " "$rc $(queu
 bash "$JOB/background.sh"; rc=$?
 assert_eq "the next run captures it and writes it to Notion" "0 abcd1234/1 " "$rc $(pages)"
 assert_eq "and drops the request" "" "$(list "$PS_WIKI_STATE/work")"
+printf '{}' > "$PS_WIKI_STATE/work/old.json"; touch -t 202601010000 "$PS_WIKI_STATE/work/old.json"
+bash "$JOB/background.sh"
+assert_eq "a request that failed for a week is kept aside" "old.json " "$(list "$PS_WIKI_STATE/failed")"
 hook_json "$FIXTURE_CWD" startup | bash "$SCRIPTS/session-start.sh" >/dev/null
 assert_eq "SessionStart queues nothing" "" "$(queued)"
 hook_json "$FIXTURE_CWD" compact | bash "$SCRIPTS/session-start.sh" >/dev/null

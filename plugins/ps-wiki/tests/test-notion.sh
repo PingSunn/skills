@@ -11,7 +11,7 @@ reset
 items "$(item lesson project One.)" "$(item fact project Two.)" "$(item decision global Three.)"
 for i in 1 2 3; do capture "abcd000$i"; done
 assert_eq "nine entries in two batches" "0 9 2" "$(push) $(pages | wc -w | tr -d ' ') $(grep -c -- --model "$NOTION_LOG")"
-assert_eq "and leave the queue" "" "$(waiting)"
+assert_eq "and leave the queue for a local copy" " 9" "$(waiting) $(ls "$PS_WIKI_STATE/notion-done" | wc -l | tr -d " ")"
 log="$(cat "$NOTION_LOG")"
 assert_contains "only three Notion tools are allowed" "--tools ToolSearch --allowedTools mcp__claude_ai_Notion__notion-search,mcp__claude_ai_Notion__notion-fetch,mcp__claude_ai_Notion__notion-create-pages --permission-mode dontAsk --setting-sources  --" "$log"
 assert_contains "the run is guarded against recursion" "env=1" "$log"

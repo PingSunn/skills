@@ -9,6 +9,8 @@ capture_guard
 configured || { echo "$CONFIG is missing or incomplete" >&2; exit 1; }
 queue="$PS_WIKI_STATE/notion-queue"
 sent="$PS_WIKI_STATE/notion-sent"
+done_dir="$PS_WIKI_STATE/notion-done"
+mkdir -p "$done_dir"
 log="$PS_WIKI_STATE/capture.log"
 touch "$sent"
 
@@ -34,7 +36,7 @@ drop_sent() {
   local entry
   for entry in "$queue"/*.json; do
     [ -f "$entry" ] || continue
-    if jq -r .source "$entry" | grep -qxFf - "$sent"; then rm -f "$entry"; fi
+    if jq -r .source "$entry" | grep -qxFf - "$sent"; then mv "$entry" "$done_dir/"; fi
   done
 }
 

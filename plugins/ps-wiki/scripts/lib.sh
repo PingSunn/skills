@@ -88,7 +88,7 @@ notion_denied() {
     while :; do
       for file in "$dir/.claude/settings.json" "$dir/.claude/settings.local.json"; do
         [ -f "$file" ] || continue
-        jq -e '[.permissions.deny[]?] | any(test("^mcp__claude_ai_Notion(__\\*)?$"))' "$file" >/dev/null 2>&1
+        jq -e '[.permissions.deny[]?] | any(test("^mcp__(\\*|claude_ai_\\*|claude_ai_Notion(__(notion-)?\\*)?)$"))' "$file" >/dev/null 2>&1
         case $? in 1|4) ;; *) return 0 ;; esac
       done
       case "$dir" in /|.|'') break ;; esac
@@ -99,11 +99,12 @@ notion_denied() {
 }
 
 capture_allowed() {
-  local cwd="$1" transcript="$2" started
+  local cwd="$1" transcript="$2" dir
   case "$cwd" in "$HOME/.orca/bots"|"$HOME/.orca/bots/"*) return 1 ;; esac
   ! notion_denied "$cwd" || return 1
-  started="$(head -n 50 "$transcript" | jq -Rr 'fromjson? | .cwd? // empty' 2>/dev/null | head -n 1)"
-  [ -z "$started" ] || ! notion_denied "$started"
+  while IFS= read -r dir; do
+    ! notion_denied "$dir" || return 1
+  done < <(grep -oE '"cwd":"([^"\\]|\\.)*"' "$transcript" | sort -u | sed 's/^"cwd"://' | jq -r .)
 }
 
 capture_guard() {

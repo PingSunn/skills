@@ -34,7 +34,7 @@ cursor_file="$PS_WIKI_STATE/capture-$key.cursor"
 lock="$PS_WIKI_STATE/capture-$key.flock"
 
 exec 8>>"$lock"
-try_flock 8 || exit 0
+try_flock 8 || exit 1
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/ps-wiki-capture.XXXXXX")"
 trap 'rm -rf "$tmp" "$lock"' EXIT
 
@@ -120,7 +120,7 @@ out="$(cd "$tmp" && PS_WIKI_CAPTURE_RUN=1 claude -p \
 
 if ! jq -e '.structured_output.items | type == "array"' >/dev/null 2>&1 <<<"$out"; then
   log_line "extractor returned no structured items"
-  exit 0
+  exit 1
 fi
 
 secret_re='-----BEGIN [A-Z ]*PRIVATE KEY-----|sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.|[Bb]earer [A-Za-z0-9._~+/=-]{20,}|[a-z]+://[^/[:space:]:@]+:[^/[:space:]@]{3,}@|([Pp]ass(word|wd)?|[Ss]ecret|[Tt]oken|[Aa]pi[_-]?[Kk]ey|[Cc]lient[_-]?[Ss]ecret)[[:space:]]*[:=][[:space:]]*["'"'"']?[^[:space:]"'"'"']{6,}'
@@ -167,24 +167,34 @@ store_item() {
 
   if [ "$n" -ge 3 ]; then dropped=$((dropped + 1)); return 0; fi
   n=$((n + 1))
-  entry="$PS_WIKI_STATE/entry.$$"
+  entry="$tmp/queue/$key-$n.json"
   jq -n --arg source "$sid8/$n" --arg scope "$scope" --arg project "$project" --arg repo "$repo" --arg kind "$kind" \
     --arg title "$(one_line "$title")" --arg summary "$(one_line "$summary")" --arg text "$text" \
     '{source: $source}
      + (if $scope == "global" then {project: "Global", repo: ""} else {project: $project, repo: $repo} end)
-     + {type: ({lesson: "Lesson", decision: "Decision"}[$kind] // ""), title: $title, summary: $summary, text: $text}' > "$entry" \
-    && mv "$entry" "$PS_WIKI_STATE/notion-queue/$key-$n.json" || return 1
+     + {type: ({lesson: "Lesson", decision: "Decision"}[$kind] // ""), title: $title, summary: $summary, text: $text}' > "$entry" || return 1
   written=$((written + 1))
 }
 
-mkdir -p "$PS_WIKI_STATE/notion-queue"
+queue="$PS_WIKI_STATE/notion-queue"
+mkdir -p "$queue" "$tmp/queue"
 written=0
 dropped=0
 while IFS= read -r item; do
   store_item "$item" || { log_line "could not write to $PS_WIKI_STATE; this Capture runs again"; exit 1; }
 done < <(jq -c '.structured_output.items[]' <<<"$out")
 
-printf '%s' "$n" > "$counter" && printf '%s' "$total" > "$cursor_file" || exit 1
+queue_entries() {
+  [ -z "$(ls "$tmp/queue")" ] || cp "$tmp/queue"/*.json "$queue/" || return 1
+  printf '%s' "$n" > "$counter" && printf '%s' "$total" > "$cursor_file"
+}
+before="$(cat "$counter" 2>/dev/null || echo 0)"
+if ! queue_entries; then
+  for entry in "$tmp/queue"/*.json; do rm -f "$queue/$(basename "$entry")"; done
+  printf '%s' "$before" > "$counter"
+  log_line "could not write to $PS_WIKI_STATE; this Capture runs again"
+  exit 1
+fi
 log_line "captured: $written written, $dropped dropped"
 
 job_installed || bash "$here/notion-push.sh" >/dev/null 2>&1
