@@ -1,10 +1,10 @@
 {
   "name": "ps-wiki",
-  "description": "Keep an LLM-maintained personal wiki (second brain) in git: sessions load its context and write lessons, decisions and facts back on their own, a weekly consolidation merges duplicate lessons and retires stale ones, and the wiki syncs to git by itself.",
-  "version": "0.6.2",
+  "description": "Keep a personal knowledge base (second brain) in Notion: sessions know where it is, and write lessons, decisions and facts back on their own through a local queue. Agent rules and preferences load from local files.",
+  "version": "0.7.0",
   "author": {
     "name": "PingSunn"
   },
   "repository": "https://github.com/PingSunn/skills",
-  "keywords": ["wiki", "second-brain", "knowledge-base", "git-sync", "hooks"]
+  "keywords": ["notion", "second-brain", "knowledge-base", "hooks"]
 }

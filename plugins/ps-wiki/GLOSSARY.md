@@ -1,44 +1,53 @@
 # ps-wiki
 
-The plugin that keeps Ping's wiki (second brain) in sync and feeds it from Claude Code sessions.
+The plugin that feeds Ping's knowledge base in Notion from Claude Code sessions and loads the agent rules.
 
 ## Language
 
-**Wiki**:
-The git-synced markdown repo at `PS_WIKI_DIR` that is the single source of truth for Ping's projects, decisions, lessons and preferences.
-_Avoid_: brain, vault, auto-memory
+**Agent Brain**:
+The Notion page that holds the two data sources below and the rules for using them.
+_Avoid_: wiki, vault, auto-memory
 
-**Page**:
-One markdown file under `wiki/` with schema frontmatter.
+**Projects & Systems**:
+The Notion data source with one page per project or machine: what is true now.
+
+**Knowledge**:
+The Notion data source of lessons, decisions, guides and people.
+
+**Entry**:
+One page in Knowledge. It is Unverified until Ping approves it or an independent check is named in its Source.
+
+**Rules folder**:
+The local folder with the Global agent rules, the Preferences and one file of Project agent rules per project.
 
 **Global agent rules**:
-The Wiki page `wiki/agent-rules.md`: standing instructions every agent follows in every session and project, without asking first.
+`agent-rules.md` in the Rules folder: standing instructions every agent follows in every session and project, without asking first.
 _Avoid_: global CLAUDE.md, preferences
 
 **Project agent rules**:
-The `## Agent rules` section of a project page: standing instructions for how agents work on that project, loaded into every session in that project.
+The `## Agent rules` section of `projects/<name>.md` in the Rules folder, loaded into every session in that project.
 _Avoid_: feedback memory, working agreements
 
 **Preferences**:
-The Wiki page `wiki/preferences.md`: defaults (stack, tooling) an agent proposes and confirms with Ping before applying.
+`preferences.md` in the Rules folder: defaults (stack, tooling) an agent proposes and confirms with Ping before applying.
 _Avoid_: rules
 
 **Capture**:
-A background pass over the unread part of a session transcript that writes its lessons, decisions and facts into Pages and its Rule candidates into `proposed-rules.md`.
+A background pass over the unread part of a session transcript that queues its lessons, decisions and facts as Entries and its Rule candidates into `proposed-rules.md`.
 _Avoid_: auto-memory, extraction
 
-**Captured note**:
-A dated bullet a Capture adds under `## Captured` on an existing Page, waiting to be folded into the text.
-_Avoid_: draft
+**Push**:
+The background step that writes queued Entries to Knowledge.
+_Avoid_: sync
 
 **Rule candidate**:
-One line in `proposed-rules.md`: a standing instruction proposed by a Capture that has no effect until Ping approves it.
+One line in the local `proposed-rules.md`: a standing instruction proposed by a Capture that has no effect until Ping approves it.
 _Avoid_: draft, proposal
 
 **Consolidation**:
-The weekly pass that merges duplicate lessons, supersedes stale ones and folds Captured notes into their Pages.
+The review of Unverified, duplicate and stale Entries and of Rule candidates with Ping.
 _Avoid_: lint, cleanup
 
 **Supersede**:
-Marking a fact or page as no longer true while keeping it, instead of deleting it.
+Marking an Entry as no longer true while keeping it, instead of deleting it.
 _Avoid_: delete, overwrite

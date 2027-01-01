@@ -1,5 +1,7 @@
 # 0003 — Sessions feed the wiki through reviewed Drafts; the wiki replaces auto-memory
 
+Superseded by [ADR 0009](0009-notion-is-the-knowledge-base.md).
+
 Partly superseded by [ADR 0006](0006-direct-capture-two-hooks-weekly-consolidation.md): Captures write straight to pages; there is no Inbox or Review.
 
 **Context.** Claude Code's built-in auto-memory had grown to 177 files in 21 per-project folders, against 53 wiki pages, so most remembered context lived outside the wiki, duplicated across folders and never reviewed. Write-back to the wiki only happened when a milestone command fired or Ping asked. Memory systems that let an LLM edit or delete stored facts on their own (mem0's update step) have silently dropped facts that were still true.

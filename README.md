@@ -9,7 +9,7 @@ Claude Code plugins I wrote. Add the marketplace once, then install the ones you
 
 | Plugin | What it does |
 | --- | --- |
-| [ps-wiki](#ps-wiki) | Runs an LLM-maintained personal wiki (second brain) in a git repo: sessions load its context and write lessons back, a weekly consolidation proposes rules, automatic sync. |
+| [ps-wiki](#ps-wiki) | Keeps a personal knowledge base (second brain) in Notion: sessions know where it is and write lessons, decisions and facts back; agent rules load from local files. |
 
 ps-factory (an agent team on Orca) was removed on 2026-12-31. Its last version is the tag [`ps-factory-0.5.4`](https://github.com/PingSunn/skills/tree/ps-factory-0.5.4).
 
@@ -60,36 +60,47 @@ Not published here; install them from their authors.
 
 ## ps-wiki
 
-Keeps a personal wiki in the [LLM-wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) in a git repo, and makes Claude use it without being reminded.
+Makes Claude use and feed a knowledge base in Notion without being reminded. Knowledge lives in Notion only, so no machine has to pull, push or resolve conflicts ([ADR 0009](plugins/ps-wiki/docs/adr/0009-notion-is-the-knowledge-base.md)). Needs the claude.ai Notion connector, `jq`, `python3` and `perl`.
 
 1. `/plugin install ps-wiki@pingsunn-skills`
-2. Run `/ps-wiki:setup` on each machine. It finds the wiki (`~/ps-wiki`, or `PS_WIKI_DIR`), clones your wiki repo or scaffolds a new one, offers to convert an Obsidian vault's `[[wikilinks]]`, sets the path and permissions in `~/.claude/settings.json` with your OK, installs the background sync job on macOS, adds the Global agent rules import (`@~/ps-wiki/wiki/agent-rules.md`) to `~/.claude/CLAUDE.md`, and checks everything. Run it again any time; it only fixes what is missing.
+2. Write `~/.pingsunn-kit/ps-wiki/config.json`. Keep the values out of public repos:
+
+   ```json
+   {
+     "rules_dir": "/absolute/path/to/rules",
+     "brain_page": "<URL of the Notion page with your rules for the knowledge base>",
+     "projects": "collection://<data source with one page per project>",
+     "knowledge": "collection://<data source for lessons and decisions>",
+     "global_page": "<URL of the project page for everything that fits no project>"
+   }
+   ```
+
+   Knowledge needs the properties Name, Summary, Source (text), Status (Unverified, Current, Superseded), Type (Lesson, Decision, ...) and Related to (relation to projects). `rules_dir` holds `agent-rules.md`, `preferences.md` and `projects/<name>.md`. A project file matches a session by a `repo:` frontmatter line (a local path; one line per repo), or else by its name and the repo folder's name.
+3. Run `/ps-wiki:setup` on each machine. It checks the config and the import of `agent-rules.md` in `~/.claude/CLAUDE.md`, and installs the background job (launchd on macOS, cron on Linux). Run it again after every plugin update.
 
 | Hook | What it does |
 | --- | --- |
-| SessionStart | Asks the background job for a sync, then adds the wiki rules, the current project's page summary and its `## Agent rules`, and any sync error to the context. After a compaction it also queues a Capture. Global agent rules (`wiki/agent-rules.md`) come in through the `~/.claude/CLAUDE.md` import instead (no 10,000-character hook cap); the hook warns when that import is missing. |
-| SessionEnd | Queues a Capture and a sync. |
+| SessionStart | Adds where the knowledge base is, the project name and the project's `## Agent rules`, and any lasting write error. No git and no network call. After a compaction it also queues a Capture. |
+| SessionEnd | Queues a Capture. |
 
-The hooks only leave a file in a queue folder. A launchd job picks it up within about 10 seconds, runs the Capture, commits, rebases and pushes; it also syncs every 15 minutes ([ADR 0008](plugins/ps-wiki/docs/adr/0008-background-job-owns-capture-and-sync.md)). Where the job is not installed, the hooks do the work themselves as detached processes.
+The hooks only leave a file in a queue folder, because Orca kills background work when a chat closes. The job runs `claude -p` over the part of the transcript not yet captured and turns it into at most 3 entries per session. A second `claude -p`, with only Notion search, fetch and create, writes them to Knowledge as Unverified. An entry that did not arrive stays in the local queue and is tried again on every run, at least every 15 minutes; after an hour the next session reports it. Written entries are kept in `notion-done/` next to the queue. Rule candidates never go to Notion: they wait in `~/.pingsunn-kit/ps-wiki/proposed-rules.md` for your approval.
 
-Capture runs `claude -p` over the part of the session transcript not yet captured and writes lessons, decisions and facts straight into the wiki, one commit per Capture ([ADR 0006](plugins/ps-wiki/docs/adr/0006-direct-capture-two-hooks-weekly-consolidation.md)). Undo one with `git revert`. Rule candidates are the only thing that waits for you: they go to `proposed-rules.md`. Capture skips Orca bot sessions, ps-factory Story Lead and Final QA sessions (and Manager and Lead Dev sessions from before ps-factory 0.5.0), sessions inside the wiki, and sessions with too few prompts. Environment variables:
+A session is not captured when its folder, its repo root or any folder above denies `mcp__claude_ai_Notion` in `.claude/settings.json` or `.claude/settings.local.json`, when it is an Orca bot session under `~/.orca/bots`, or when it has too few prompts. Environment variables:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `PS_WIKI_CAPTURE_MODEL` | `sonnet` | Model the Capture uses. |
+| `PS_WIKI_CAPTURE_MODEL` | `sonnet` | Model the Capture and the write to Notion use. |
 | `PS_WIKI_CAPTURE_MIN_PROMPTS` | `3` | Minimum prompts you typed in the unread part before a Capture runs. |
 
 | Skill | What it does |
 | --- | --- |
 | `/ps-wiki:log` | Writes a decision, lesson, fact or a project's current state. |
-| `/ps-wiki:query` | Answers a question from the wiki, with links. |
-| `/ps-wiki:consolidate` | Merges duplicate lessons, supersedes stale ones, folds Captured notes into their pages, and goes through `proposed-rules.md` with you. Say `report only` to see what it would change without writing. Meant to run weekly; the plugin does not schedule it. |
-| `/ps-wiki:lint` | Runs `scripts/lint.sh` (broken links, frontmatter, project pages over 150 lines, stale projects, near-duplicate names, secret-looking patterns, long Agent rules, and a warning for knowledge pages without `sources`) and adds judgement checks. |
-| `/ps-wiki:sync` | Syncs now, or shows the sync status. |
+| `/ps-wiki:query` | Answers a question from Notion, with links. |
+| `/ps-wiki:consolidate` | Goes through Unverified, duplicate and stale entries and the proposed rules with you. Say `report only` to change nothing. |
 | `/ps-wiki:setup` | Sets up or repairs a machine. |
 
-`index.md` is generated from page frontmatter on every sync; do not edit it.
+Version 0.6.2 was the last one that kept the knowledge in a git wiki. This version never reads or writes that wiki.
 
-The wiki replaces Claude Code's auto-memory. The plugin does not change your settings: set `autoMemoryEnabled` to `false` yourself.
+It replaces Claude Code's auto-memory. The plugin does not change your settings: set `autoMemoryEnabled` to `false` yourself.
 
 Decisions are in [plugins/ps-wiki/docs/adr](plugins/ps-wiki/docs/adr).
