@@ -1,7 +1,7 @@
 {
   "name": "ps-wiki",
   "description": "Keep a personal knowledge base (second brain) in Notion: sessions know where it is, and write lessons, decisions and facts back on their own through a local queue. Agent rules and preferences load from local files.",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "author": {
     "name": "PingSunn"
   },
