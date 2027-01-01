@@ -51,6 +51,22 @@ if [ -n "$first_prompt" ] && jq -r . <<<"$first_prompt" | grep -Eq '^ps-factory 
   exit 0
 fi
 
+counter="$PS_WIKI_STATE/capture-$key.sent"
+batch="$PS_WIKI_STATE/batch-$key"
+queue="$PS_WIKI_STATE/notion-queue"
+
+publish() {
+  local entry
+  mkdir -p "$queue" || return 1
+  for entry in "$batch"/*.json; do
+    [ -f "$entry" ] || continue
+    mv "$entry" "$queue/" && [ -f "$queue/$(basename "$entry")" ] || return 1
+  done
+  cp "$batch/counter" "$counter" && cp "$batch/cursor" "$cursor_file" && rm -rf "$batch"
+}
+
+if [ -d "$batch" ]; then publish || { log_line "could not finish the last Capture"; exit 1; }; fi
+
 total="$(wc -l < "$transcript" | tr -d ' ')"
 from=0
 [ -f "$cursor_file" ] && from="$(tr -dc '0-9' < "$cursor_file")"
@@ -128,7 +144,6 @@ secret_re='-----BEGIN [A-Z ]*PRIVATE KEY-----|sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A
 today="$(date +%F)"
 sid8="${sid:0:8}"
 proposed="$PS_WIKI_STATE/proposed-rules.md"
-counter="$PS_WIKI_STATE/capture-$key.sent"
 n="$(cat "$counter" 2>/dev/null || echo 0)"
 
 one_line() {
@@ -169,31 +184,23 @@ store_item() {
   n=$((n + 1))
   entry="$tmp/queue/$key-$n.json"
   jq -n --arg source "$sid8/$n" --arg scope "$scope" --arg project "$project" --arg repo "$repo" --arg kind "$kind" \
+    --arg cwd "$cwd" --arg transcript "$transcript" \
     --arg title "$(one_line "$title")" --arg summary "$(one_line "$summary")" --arg text "$text" \
     '{source: $source}
      + (if $scope == "global" then {project: "Global", repo: ""} else {project: $project, repo: $repo} end)
-     + {type: ({lesson: "Lesson", decision: "Decision"}[$kind] // ""), title: $title, summary: $summary, text: $text}' > "$entry" || return 1
+     + {type: ({lesson: "Lesson", decision: "Decision"}[$kind] // ""), title: $title, summary: $summary, text: $text, cwd: $cwd, transcript: $transcript}' > "$entry" || return 1
   written=$((written + 1))
 }
 
-queue="$PS_WIKI_STATE/notion-queue"
-mkdir -p "$queue" "$tmp/queue"
+mkdir -p "$tmp/queue"
 written=0
 dropped=0
 while IFS= read -r item; do
   store_item "$item" || { log_line "could not write to $PS_WIKI_STATE; this Capture runs again"; exit 1; }
 done < <(jq -c '.structured_output.items[]' <<<"$out")
 
-queue_entries() {
-  [ -z "$(ls "$tmp/queue")" ] || cp "$tmp/queue"/*.json "$queue/" || return 1
-  printf '%s' "$n" > "$counter" && printf '%s' "$total" > "$cursor_file"
-}
-before="$(cat "$counter" 2>/dev/null || echo 0)"
-if ! queue_entries; then
-  for entry in "$tmp/queue"/*.json; do rm -f "$queue/$(basename "$entry")"; done
-  printf '%s' "$before" > "$counter"
-  log_line "could not write to $PS_WIKI_STATE; this Capture runs again"
-  exit 1
-fi
+printf '%s' "$n" > "$tmp/queue/counter" && printf '%s' "$total" > "$tmp/queue/cursor" \
+  && rm -rf "$batch.new" && cp -R "$tmp/queue" "$batch.new" && mv "$batch.new" "$batch" && publish \
+  || { log_line "could not write to $PS_WIKI_STATE; this Capture runs again"; exit 1; }
 log_line "captured: $written written, $dropped dropped"
 exit 0

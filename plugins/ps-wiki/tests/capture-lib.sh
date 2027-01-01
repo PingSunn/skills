@@ -33,9 +33,11 @@ case "$mode" in
     jq -nc --arg u "$url" --argjson e "$entries" '{type:"result",structured_output:{existing:[$e[]|{source,url:$u}]}}'
     exit 0 ;;
 esac
-error=false
+error=false parent=knowledge status=Unverified
+[ "$mode" = wrong-parent ] && parent=projects
+[ "$mode" = wrong-status ] && status=Current
 if [ "$mode" = refused ]; then error=true; else jq -r '.[].source' <<<"$entries" >> "$NOTION_DB"; fi
-jq -nc --argjson e "$entries" '{type:"assistant",message:{content:[{type:"tool_use",id:"c1",name:"mcp__claude_ai_Notion__notion-create-pages",input:{pages:[$e[]|{properties:{Name:.title,Source:.source}}]}}]}}'
+jq -nc --argjson e "$entries" --arg parent "$parent" --arg status "$status" '{type:"assistant",message:{content:[{type:"tool_use",id:"c1",name:"mcp__claude_ai_Notion__notion-create-pages",input:{parent:{data_source_id:$parent},pages:[$e[]|{properties:{Name:.title,Source:.source,Status:$status,"Related to":["x"]}}]}}]}}'
 jq -nc --argjson e "$entries" --argjson err "$error" --arg u "$url" '{type:"user",message:{content:[{type:"tool_result",tool_use_id:"c1",is_error:$err,content:[{type:"text",text:({pages:[$e[]|{url:$u}]}|tostring)}]}]}}'
 [ "$mode" = dies-after-create ] && { printf '{"type":"assis'; exit 1; }
 jq -nc '{type:"result",structured_output:{existing:[]}}'

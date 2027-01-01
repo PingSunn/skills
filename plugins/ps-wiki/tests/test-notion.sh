@@ -33,11 +33,20 @@ one
 export FAKE_NOTION=exists
 assert_eq "a page that already says it ends the entry" "0 " "$(push) $(waiting)"
 assert_contains "and the log links it" "abcd1234/1 already there: https://notion.invalid/" "$(tail -1 "$PS_WIKI_STATE/capture.log")"
-for mode in lie unrelated refused; do
+for mode in lie unrelated refused wrong-parent wrong-status; do
   one
   export FAKE_NOTION=$mode
   assert_eq "$mode: not confirmed by a Notion tool, so it stays" "1 $SID-1.json " "$(push) $(waiting)"
 done
+
+one
+mkdir -p "$SANDBOX/denied/.claude"
+printf '{"permissions":{"deny":["mcp__claude_ai_Notion"]}}' > "$SANDBOX/denied/.claude/settings.json"
+jq -nc --arg c "$SANDBOX/denied" '{type:"system",cwd:$c}' >> "$TR"
+assert_eq "an entry is held back when its session later enters a denied folder" "0  no $SID-1.json " "$(push) $(waiting) $([ -f "$NOTION_LOG" ] && echo yes || echo no) $(list "$PS_WIKI_STATE/notion-denied")"
+one
+push >/dev/null
+assert_not_contains "local paths stay on this machine" "$TR" "$(cat "$NOTION_LOG.stdin")"
 
 reset
 items "$(item fact project One.)" "$(item fact project Two.)"
