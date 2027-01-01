@@ -1,5 +1,7 @@
 # 0001 — The plugin owns git sync, not the editor
 
+Superseded by [ADR 0009](0009-notion-is-the-knowledge-base.md).
+
 Partly superseded by [ADR 0008](0008-background-job-owns-capture-and-sync.md): the hooks queue the work and the launchd job does it.
 
 Partly superseded by [ADR 0006](0006-direct-capture-two-hooks-weekly-consolidation.md): no commit on Stop; `log.md` is frozen.

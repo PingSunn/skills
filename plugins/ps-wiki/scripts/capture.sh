@@ -12,11 +12,8 @@ cwd="$(json_field .cwd "$input")"
 [ -n "$cwd" ] || cwd="$PWD"
 
 [ -n "$sid" ] && [ -f "$transcript" ] || exit 0
-wiki_ready || exit 0
-case "$cwd" in
-  "$HOME/.orca/bots"|"$HOME/.orca/bots/"*) exit 0 ;;
-esac
-in_wiki "$cwd" && exit 0
+configured || exit 0
+capture_allowed "$cwd" "$transcript" || exit 0
 
 if job_installed; then
   request="$PS_WIKI_STATE/request.$$"

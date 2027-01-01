@@ -1,5 +1,7 @@
 # 0005 — Global agent rules live in the wiki, loaded by a CLAUDE.md import
 
+Partly superseded by [ADR 0009](0009-notion-is-the-knowledge-base.md): the rules are files in the configured rules folder; the import stays.
+
 **Context.** Rules every session must follow lived in `~/.claude/CLAUDE.md` and a hand-ported `~/.codex/AGENTS.md`. Both are machine-local, had drifted apart, and are lost when a machine is reset. `wiki/preferences.md` was read only when a stack choice came up, so a rule put there did not reach ordinary sessions.
 
 **Decision.** Global agent rules live in the Wiki as `wiki/agent-rules.md`, in vendor-neutral Markdown. `~/.claude/CLAUDE.md` holds one import line, `@~/ps-wiki/wiki/agent-rules.md`, written by `setup.sh rules` and checked by `setup.sh check`. SessionStart keeps injecting Project agent rules, and only warns (and points at the page) when the import line is missing. Preferences stay defaults to confirm before applying.

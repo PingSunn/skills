@@ -1,14 +1,23 @@
 #!/usr/bin/env bash
 
-PS_WIKI_DIR="${PS_WIKI_DIR:-$HOME/ps-wiki}"
 PS_WIKI_STATE="${PS_WIKI_STATE:-$HOME/.pingsunn-kit/ps-wiki}"
-export GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -o BatchMode=yes -o ConnectTimeout=8}"
-export GIT_TERMINAL_PROMPT=0
+CONFIG="$PS_WIKI_STATE/config.json"
+export USER="${USER:-$(id -un)}"
+# shellcheck disable=SC2034
+CONFIG_KEYS="rules_dir brain_page projects knowledge global_page"
 
 mkdir -p "$PS_WIKI_STATE" 2>/dev/null || true
 
+config() {
+  jq -r --arg key "$1" '.[$key] // empty' "$CONFIG" 2>/dev/null
+}
+
+configured() {
+  jq -e --arg keys "$CONFIG_KEYS" '. as $c | $keys | split(" ") | all(. as $k | $c[$k] | type == "string" and length > 0)' "$CONFIG" >/dev/null 2>&1
+}
+
 rules_page() {
-  printf '%s/wiki/agent-rules.md' "$PS_WIKI_DIR"
+  printf '%s/agent-rules.md' "$(config rules_dir)"
 }
 
 rules_import_line() {
@@ -20,14 +29,6 @@ rules_import_line() {
 
 rules_imported() {
   grep -qxF "$(rules_import_line)" "$HOME/.claude/CLAUDE.md" 2>/dev/null
-}
-
-wiki_ready() {
-  [ -d "$PS_WIKI_DIR/.git" ]
-}
-
-wiki_git() {
-  git -C "$PS_WIKI_DIR" "$@" 9>&-
 }
 
 json_field() {
@@ -43,93 +44,66 @@ try_flock() {
   python3 -c 'import fcntl, sys; fcntl.flock(int(sys.argv[1]), fcntl.LOCK_EX | fcntl.LOCK_NB)' "$1" 2>/dev/null
 }
 
-lock_acquire() {
-  local tries=0
-  exec 9>>"$PS_WIKI_STATE/sync.flock" || return 1
-  until try_flock 9; do
-    tries=$((tries + 1))
-    [ "$tries" -ge "${1:-20}" ] && { exec 9>&-; return 1; }
-    sleep 0.5
-  done
-}
-
-lock_release() {
-  exec 9>&-
-}
-
 # shellcheck disable=SC2034
-JOB_FILES="lib.sh sync.sh build-index.py capture-run.sh background.sh"
+JOB_FILES="lib.sh capture-run.sh notion-push.sh background.sh"
 
 job_installed() {
   [ -f "$PS_WIKI_STATE/bin/background.sh" ] && [ -d "$PS_WIKI_STATE/queue" ]
 }
 
-request_sync() {
-  : > "$PS_WIKI_STATE/queue/sync"
-}
-
-sync_error_set() {
-  printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M')" "$1" > "$PS_WIKI_STATE/sync-error"
-}
-
-sync_error_clear() {
-  rm -f "$PS_WIKI_STATE/sync-error"
-}
-
-sync_error_get() {
-  [ -f "$PS_WIKI_STATE/sync-error" ] && cat "$PS_WIKI_STATE/sync-error"
-}
-
-project_pages() {
-  [ -d "$PS_WIKI_DIR/wiki/projects" ] || return 0
-  find "$PS_WIKI_DIR/wiki/projects" -type f -name '*.md' | LC_ALL=C sort
-}
-
 repo_root() {
-  local top common
-  top=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) || { printf '%s' "$1"; return 0; }
-  common=$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
-  if [ "$(basename "$common")" = ".git" ]; then
-    printf '%s' "$(dirname "$common")"
-  else
-    printf '%s' "$top"
-  fi
+  local top dir link
+  top="$(cd "$1" 2>/dev/null && pwd -P)" || { printf '%s' "$1"; return 0; }
+  dir="$top"
+  until [ -e "$dir/.git" ]; do
+    [ "$dir" != / ] || { printf '%s' "$top"; return 0; }
+    dir="$(dirname "$dir")"
+  done
+  link="$(sed -n 's/^gitdir: //p' "$dir/.git" 2>/dev/null)"
+  case "$link" in */.git/worktrees/*) dir="${link%/.git/worktrees/*}" ;; esac
+  printf '%s' "$dir"
 }
 
-project_page_for() {
-  local cwd="$1" top name page repo
-  top=$(repo_root "$cwd")
-  while IFS= read -r page; do
-    repo=$(sed -n '2,25{/^repo:/{s/^repo:[[:space:]]*//;s/[[:space:]]*$//;p;q;};}' "$page")
+project_rules_for() {
+  local root="$1" page repo
+  for page in "$(config rules_dir)"/projects/*.md; do
+    [ -f "$page" ] || continue
+    repo="$(sed -n '2,25{/^repo:/{s/^repo:[[:space:]]*//;s/[[:space:]]*$//;p;q;};}' "$page")"
     repo="${repo/#\~/$HOME}"
-    if [ -n "$repo" ] && [ "${repo%/}" = "${top%/}" ]; then
-      printf '%s' "$page"
-      return 0
-    fi
-  done < <(project_pages)
-  name=$(basename "$top")
-  page=$(project_pages | awk -v n="/$name.md" 'substr($0, length($0) - length(n) + 1) == n' | head -n 1)
-  if [ -n "$page" ]; then
-    printf '%s' "$page"
-    return 0
-  fi
+    if [ -n "$repo" ] && [ "${repo%/}" = "$root" ]; then printf '%s' "$page"; return 0; fi
+  done
+  page="$(config rules_dir)/projects/$(basename "$root").md"
+  [ -f "$page" ] && printf '%s' "$page"
+}
+
+project_name() {
+  local root page
+  root="$(repo_root "$1")"
+  if page="$(project_rules_for "$root")"; then basename "$page" .md; else basename "$root"; fi
+}
+
+notion_denied() {
+  local dir file
+  for dir in "$1" "$(repo_root "$1")"; do
+    while :; do
+      for file in "$dir/.claude/settings.json" "$dir/.claude/settings.local.json"; do
+        [ -f "$file" ] || continue
+        jq -e '[.permissions.deny[]?] | any(test("^mcp__claude_ai_Notion(__\\*)?$"))' "$file" >/dev/null 2>&1
+        case $? in 1|4) ;; *) return 0 ;; esac
+      done
+      case "$dir" in /|.|'') break ;; esac
+      dir="$(dirname "$dir")"
+    done
+  done
   return 1
 }
 
-frontmatter_field() {
-  sed -n '2,25{/^'"$2"':/{s/^'"$2"':[[:space:]]*//;p;q;};}' "$1"
-}
-
-in_wiki() {
-  case "$1" in
-    "$PS_WIKI_DIR"|"$PS_WIKI_DIR"/*) return 0 ;;
-  esac
-  local real
-  real=$(cd "$1" 2>/dev/null && pwd -P) || return 1
-  case "$real" in
-    "$(cd "$PS_WIKI_DIR" 2>/dev/null && pwd -P)"|"$(cd "$PS_WIKI_DIR" 2>/dev/null && pwd -P)"/*) return 0 ;;
-  esac
-  return 1
+capture_allowed() {
+  local cwd="$1" transcript="$2" started
+  case "$cwd" in "$HOME/.orca/bots"|"$HOME/.orca/bots/"*) return 1 ;; esac
+  ! notion_denied "$cwd" || return 1
+  started="$(head -n 50 "$transcript" | jq -Rr 'fromjson? | .cwd? // empty' 2>/dev/null | head -n 1)"
+  [ -z "$started" ] || ! notion_denied "$started"
 }
 
 capture_guard() {

@@ -1,5 +1,7 @@
 # 0006 — Capture writes straight to pages; only rules wait for Ping
 
+Partly superseded by [ADR 0009](0009-notion-is-the-knowledge-base.md): Captures write to Notion.
+
 **Context.** Two weeks of use on the live wiki showed that review did not happen one Draft at a time: 55 Drafts arrived in 15 days, were cleared in two sittings, and 21 were waiting, 11 of them project updates that repeated `log.md`. `log.md` had passed 1 MB and duplicated the git history. Project pages had grown into logs of up to 96 KB while SessionStart told every session to read the full page. Four of the six hooks only reminded the agent.
 
 **Decision.**

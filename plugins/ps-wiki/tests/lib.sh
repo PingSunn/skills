@@ -14,61 +14,25 @@ sandbox_cleanup() {
 }
 
 test_sandbox() {
-  SANDBOX="$(mktemp -d "${TMPDIR:-/tmp}/ps-wiki-test.XXXXXX")"
+  SANDBOX="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/ps-wiki-test.XXXXXX")" && pwd -P)"
   export HOME="$SANDBOX/home"
-  export PS_WIKI_DIR="$SANDBOX/wiki"
   export PS_WIKI_STATE="$SANDBOX/state"
   export GIT_CONFIG_NOSYSTEM=1
-  mkdir -p "$HOME" "$PS_WIKI_STATE"
+  RULES="$HOME/setup/rules"
+  mkdir -p "$HOME/.claude" "$PS_WIKI_STATE" "$RULES/projects"
   trap 'sandbox_cleanup' EXIT
 }
 
 make_fixture() {
-  mkdir -p "$PS_WIKI_DIR/wiki/projects" "$PS_WIKI_DIR/wiki/lessons"
-  printf '# Schema\n' > "$PS_WIKI_DIR/SCHEMA.md"
-  printf '# Index\n' > "$PS_WIKI_DIR/index.md"
-  cat > "$PS_WIKI_DIR/wiki/projects/demo.md" <<'PAGE'
----
-type: project
-summary: Demo project
-status: active
-created: 2026-01-01
-updated: 2026-01-02
-tags: []
----
-
-# Demo
-
-Body text.
-PAGE
-  git -C "$PS_WIKI_DIR" init -q
-  git -C "$PS_WIKI_DIR" add -A
-  git -C "$PS_WIKI_DIR" -c user.name=test -c user.email=test@example.invalid commit -q -m fixture
-  git -C "$PS_WIKI_DIR" config user.name test
-  git -C "$PS_WIKI_DIR" config user.email test@example.invalid
+  jq -n --arg r "$RULES" '{rules_dir:$r,brain_page:"https://notion.invalid/brain",projects:"collection://projects",knowledge:"collection://knowledge",global_page:"https://notion.invalid/global"}' > "$PS_WIKI_STATE/config.json"
+  printf '# Global agent rules\n' > "$RULES/agent-rules.md"
+  printf '@~/setup/rules/agent-rules.md\n' > "$HOME/.claude/CLAUDE.md"
   FIXTURE_CWD="$SANDBOX/work/demo"
   mkdir -p "$FIXTURE_CWD"
 }
 
 set_agent_rules() {
-  printf '\n%s\n' "$1" >> "$PS_WIKI_DIR/wiki/projects/demo.md"
-}
-
-add_remote() {
-  local branch
-  git init -q --bare "$SANDBOX/remote.git"
-  branch="$(git -C "$PS_WIKI_DIR" symbolic-ref --short HEAD)"
-  git -C "$SANDBOX/remote.git" symbolic-ref HEAD "refs/heads/$branch"
-  git -C "$PS_WIKI_DIR" remote add origin "$SANDBOX/remote.git"
-  git -C "$PS_WIKI_DIR" push -q -u origin "$branch"
-}
-
-hold_sync_lock() {
-  python3 -c 'import fcntl, sys, time; f = open(sys.argv[1], "a"); fcntl.flock(f, fcntl.LOCK_EX); open(sys.argv[2], "w"); time.sleep(60)' \
-    "$PS_WIKI_STATE/sync.flock" "$SANDBOX/held" &
-  HOLDER=$!
-  until [ -e "$SANDBOX/held" ]; do sleep 0.1; done
-  rm -f "$SANDBOX/held"
+  printf '%s\n' "$1" > "$RULES/projects/demo.md"
 }
 
 run_hook() {
